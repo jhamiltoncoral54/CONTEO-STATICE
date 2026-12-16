@@ -3,141 +3,196 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f6f43">
+<meta name="theme-color" content="#6b3fa0">
 <title>Conteo Statice · Flores Ubaté</title>
 <script>
   // Tema antes de pintar para evitar parpadeo
   (function () {
-    var t = localStorage.getItem('cs_tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
-    document.documentElement.dataset.tema = t;
+    var t = null; try { t = localStorage.getItem('cs_tema'); } catch (e) {}
+    if (t) document.documentElement.dataset.tema = t;  // si no hay elección, sigue el modo del sistema
   })();
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --fondo: #f3f5f2; --tarjeta: #ffffff; --borde: #d9dfd8; --texto: #191919; --texto2: #5d665e;
-    --primario: #1f6f43; --primario-txt: #ffffff; --primario-suave: #e3f1e8;
-    --peligro: #c62828; --peligro-suave: #fdecea; --aviso: #a15c00; --aviso-suave: #fff4e0;
-    --ok: #1f7a34; --entrada: #ffffff; --sombra: 0 1px 3px rgba(0,0,0,.08);
-    --serie: #257de0; --serie-area: rgba(37,125,224,.12); --rejilla: #e6e9e5;
-    --radio: 14px;
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #141019);
+    --ink: light-dark(#1d1626, #efe9f6);
+    --mute: light-dark(#5f566b, #b3a8c2);
+    --lav: light-dark(#6b3fa0, #b892e6);
+    --lavbg: light-dark(#f1eaf9, #251b33);
+    --green: light-dark(#3f7a2b, #86c56c);
+    --greenbg: light-dark(#eaf4e3, #1a2616);
+    --cut: light-dark(#c2185b, #ff6fa5);
+    --line: light-dark(#ddd3e8, #3a2f48);
+    --card: light-dark(#ffffff, #1c1624);
+    --sobre-lav: light-dark(#ffffff, #141019); /* texto sobre --lav */
+    --peligro: light-dark(#b3261e, #ff8a80);
+    --titulos: "Fraunces", Georgia, serif;
+    /* alias usados en el código */
+    --texto: var(--ink); --texto2: var(--mute); --borde: var(--line); --tarjeta: var(--card);
+    --primario: var(--lav); --primario-suave: var(--lavbg); --fondo: var(--lavbg);
   }
-  [data-tema="oscuro"] {
-    --fondo: #121412; --tarjeta: #1c1f1c; --borde: #333833; --texto: #efefef; --texto2: #a3aaa3;
-    --primario: #3fae6f; --primario-txt: #08130c; --primario-suave: #1d3326;
-    --peligro: #ef6b6b; --peligro-suave: #3a1f1f; --aviso: #f0b45a; --aviso-suave: #3a2c17;
-    --ok: #5ccf7a; --entrada: #141614; --sombra: none;
-    --serie: #338ced; --serie-area: rgba(51,140,237,.16); --rejilla: #2c312c;
-  }
-  * { box-sizing: border-box; }
+  :root[data-tema="claro"] { color-scheme: light; }
+  :root[data-tema="oscuro"] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+  body { margin: 0; background: var(--lavbg); color: var(--ink); font: 16px/1.5 "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; padding-bottom: env(safe-area-inset-bottom); overflow-x: clip; }
   button, input, select { font: inherit; color: inherit; }
   .oculto { display: none !important; }
+  h1, h2, h3 { font-family: var(--titulos); font-weight: 600; line-height: 1.15; margin: 0; }
 
-  header { position: sticky; top: 0; z-index: 20; background: #1f6f43; color: #fff; padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; }
-  header .titulo { flex: 1; min-width: 0; }
-  header h1 { margin: 0; font-size: 19px; line-height: 1.15; }
-  header small { opacity: .85; font-size: 12px; }
-  .pildora { font-size: 12px; padding: 5px 10px; border-radius: 99px; background: rgba(255,255,255,.18); white-space: nowrap; border: 0; cursor: pointer; }
-  .pildora::before { content: "●"; margin-right: 5px; }
-  .pildora.en-linea::before { color: #7dffa8; }
-  .pildora.sin-senal::before { color: #ffcc66; }
-  .boton-icono { background: rgba(255,255,255,.18); border: 0; border-radius: 10px; width: 40px; height: 40px; font-size: 19px; cursor: pointer; color: inherit; }
+  /* ---------- Encabezado (banda lavanda) ---------- */
+  header { background: var(--lav); color: var(--sobre-lav); padding: 14px 16px 16px; padding-top: calc(14px + env(safe-area-inset-top)); }
+  .cab-fila { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header .titulo { flex: 1; }
+  header h1 { font-size: clamp(26px, 6vw, 36px); font-weight: 700; }
+  header small { font-size: 13px; opacity: .9; }
+  .pildora { font-size: 13px; padding: 8px 12px; min-height: 36px; border-radius: 99px; background: transparent; color: inherit; border: 1px solid currentColor; white-space: nowrap; cursor: pointer; }
+  .pildora::before { content: "●"; margin-right: 6px; }
+  .pildora.sin-senal::before { color: #ffd166; }
+  .boton-icono { width: 44px; height: 44px; border-radius: 12px; border: 1px solid currentColor; background: transparent; color: inherit; font-size: 18px; cursor: pointer; }
+  .controles { max-width: 1100px; margin: 12px auto 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .segmentado { margin-top: 22px; }
+  .controles label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+  .controles input { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 0; background: #fff; color: #1d1626; font-size: 16px; font-weight: 600; width: 170px; }
+  .controles .ayuda { font-weight: 400; font-size: 12px; opacity: .9; min-height: 18px; }
+  .segmentado { display: inline-flex; background: rgba(255,255,255,.18); border-radius: 12px; padding: 3px; }
+  .segmentado button { min-height: 38px; padding: 6px 14px; border: 0; border-radius: 10px; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
+  .segmentado button.activa { background: #fff; color: #6b3fa0; }
 
-  main { max-width: 960px; margin: 0 auto; padding: 12px; }
-  .pestanas { display: flex; gap: 6px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 5px; margin-bottom: 12px; position: sticky; top: calc(62px + env(safe-area-inset-top)); z-index: 10; overflow-x: auto; }
-  .pestanas button { flex: 1; border: 0; background: transparent; padding: 12px 10px; border-radius: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; color: var(--texto2); }
-  .pestanas button.activa { background: var(--primario); color: var(--primario-txt); }
+  /* ---------- Cuerpo ---------- */
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .pestanas { display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; }
+  .pestanas button { flex: 1; min-height: 44px; border: 1px solid var(--lav); background: transparent; color: var(--lav); padding: 10px 14px; border-radius: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .pestanas button.activa { background: var(--lav); color: var(--sobre-lav); }
 
-  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; margin-bottom: 12px; box-shadow: var(--sombra); }
-  .tarjeta h2 { margin: 0 0 10px; font-size: 17px; }
-  .tarjeta h3 { margin: 14px 0 8px; font-size: 15px; }
-  .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-  label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--texto2); font-weight: 600; }
-  .campo select, .campo input, .entrada { width: 100%; min-height: 50px; padding: 10px 12px; border: 1.5px solid var(--borde); border-radius: 12px; background: var(--entrada); color: var(--texto); font-size: 17px; font-weight: 500; }
+  .tarjeta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+  .tarjeta h2, .seccion h2 { font-size: clamp(22px, 4.5vw, 28px); margin-bottom: 4px; }
+  .sub { color: var(--mute); font-size: 14px; margin: 0 0 14px; }
+  .tarjeta h3 { font-family: "Figtree", sans-serif; font-weight: 700; font-size: 16px; margin: 18px 0 8px; }
+  .seccion { margin: 26px 0 12px; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mute); font-weight: 600; }
+  .campo select, .campo input, .entrada { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 500; }
   .campo .ayuda { font-weight: 400; font-size: 12px; }
-  .valor-fijo { min-height: 50px; padding: 12px; border-radius: 12px; background: var(--primario-suave); font-size: 17px; font-weight: 700; color: var(--texto); }
-  input:focus, select:focus, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--primario) 45%, transparent); outline-offset: 1px; }
+  .valor-fijo { min-height: 44px; padding: 10px 12px; border-radius: 12px; background: var(--greenbg); color: var(--green); font-size: 16px; font-weight: 700; }
+  input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--lav) 50%, transparent); outline-offset: 2px; }
+  a { color: var(--lav); }
 
-  .grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; }
-  .grupo { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px; box-shadow: var(--sombra); }
-  .grupo .cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-  .grupo .cab b { font-size: 17px; }
-  .grupo .cab span { font-size: 13px; color: var(--texto2); }
-  .grupo img { width: 100%; max-height: 180px; object-fit: contain; border-radius: 10px; background: var(--fondo); margin-bottom: 8px; display: block; }
-  .contador { display: grid; grid-template-columns: 72px 1fr 72px; gap: 8px; }
-  .contador button { height: 64px; border-radius: 14px; border: 0; font-size: 32px; font-weight: 700; cursor: pointer; background: var(--primario-suave); color: var(--texto); touch-action: manipulation; user-select: none; }
-  .contador button.mas { background: var(--primario); color: var(--primario-txt); }
-  .contador button:active { transform: scale(.96); }
-  .contador input { height: 64px; text-align: center; font-size: 30px; font-weight: 700; border: 1.5px solid var(--borde); border-radius: 14px; background: var(--entrada); width: 100%; }
-  .grupo .estim { margin-top: 6px; font-size: 13px; color: var(--texto2); text-align: center; min-height: 18px; }
+  /* ---------- Tarjetas de etapa ---------- */
+  .grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+  .grupo { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .grupo.sel { border: 2px solid var(--cut); padding: 11px; }
+  .grupo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: var(--lavbg); }
+  .grupo .cab b { display: block; font-size: 17px; }
+  .grupo .cab span { display: block; color: var(--mute); font-size: 14px; }
+  .grupo .cab em { font-style: normal; color: var(--lav); font-weight: 600; font-size: 13px; }
+  .contador { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; margin-top: auto; }
+  .contador button { height: 52px; border-radius: 12px; border: 1.5px solid var(--lav); background: transparent; color: var(--lav); font-size: 26px; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none; }
+  .contador button:active { background: var(--lavbg); }
+  .contador input { height: 52px; text-align: center; font-size: 24px; font-weight: 700; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); width: 100%; }
+  .grupo .estim { font-size: 13px; color: var(--green); text-align: center; min-height: 18px; }
 
-  .boton { min-height: 54px; padding: 12px 18px; border-radius: 14px; border: 1.5px solid var(--borde); background: var(--tarjeta); font-size: 17px; font-weight: 700; cursor: pointer; }
-  .boton.primario { background: var(--primario); border-color: var(--primario); color: var(--primario-txt); }
-  .boton.peligro { background: var(--peligro); border-color: var(--peligro); color: #fff; }
-  .boton.chico { min-height: 40px; padding: 6px 12px; font-size: 14px; border-radius: 10px; }
-  .boton:disabled { opacity: .45; cursor: not-allowed; }
-  .acciones { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin: 12px 0; }
+  /* ---------- Botones ---------- */
+  .boton { min-height: 48px; padding: 10px 20px; border-radius: 12px; border: 1.5px solid var(--lav); background: transparent; color: var(--lav); font-size: 16px; font-weight: 700; cursor: pointer; }
+  .boton.primario { background: var(--lav); color: var(--sobre-lav); }
+  .boton.peligro { border-color: var(--peligro); color: var(--peligro); background: transparent; }
+  .modal .boton.peligro { background: var(--peligro); color: #fff; }
+  .boton.chico { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+  .boton:disabled { opacity: .4; cursor: not-allowed; }
+  .acciones { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin: 14px 0 6px; }
   .fila-botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-  .resumen-total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 15px; padding: 12px 14px; border-radius: 12px; background: var(--primario-suave); }
-  .aviso { padding: 10px 12px; border-radius: 12px; background: var(--aviso-suave); color: var(--texto); font-size: 14px; margin-top: 10px; border-left: 4px solid var(--aviso); }
-  .vacio { color: var(--texto2); text-align: center; padding: 18px 8px; font-size: 15px; }
+  .resumen-total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; padding: 12px 14px; border-radius: 12px; background: var(--greenbg); color: var(--ink); }
+  .resumen-total b { color: var(--green); font-size: 18px; }
+  .aviso { padding: 10px 12px; border-radius: 12px; background: var(--lavbg); color: var(--ink); font-size: 14px; margin-top: 12px; }
+  .aviso.alerta { border: 1px solid var(--cut); }
+  .vacio { color: var(--mute); text-align: center; padding: 18px 8px; font-size: 15px; font-style: italic; }
+  .nota { color: var(--mute); font-size: 13px; }
 
-  .tabla-env { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--borde); border-radius: 12px; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { padding: 9px 10px; border-bottom: 1px solid var(--borde); text-align: left; white-space: nowrap; }
-  th { background: var(--fondo); font-size: 12px; text-transform: uppercase; letter-spacing: .02em; color: var(--texto2); position: sticky; top: 0; }
+  /* ---------- Tablas planas ---------- */
+  .tabla-env { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { font-size: 12px; font-weight: 600; color: var(--mute); }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tr.total td { font-weight: 800; background: var(--primario-suave); }
-  tr.subtotal td { font-weight: 700; background: var(--fondo); }
-  tbody tr:last-child td { border-bottom: 0; }
-  td input.mini { width: 58px; min-height: 36px; padding: 4px 6px; text-align: right; border: 1.5px solid var(--borde); border-radius: 8px; background: var(--entrada); font-size: 15px; }
-  td input.mini.cambiado { border-color: var(--aviso); background: var(--aviso-suave); }
-  td input[type=checkbox], th input[type=checkbox] { width: 22px; height: 22px; }
+  tr.total td { font-weight: 700; background: var(--lavbg); }
+  tr.subtotal td { font-weight: 700; }
+  td input.mini { width: 62px; min-height: 40px; padding: 4px 6px; text-align: right; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 15px; }
+  td input.mini.cambiado { border: 2px solid var(--cut); }
+  td input[type=checkbox], th input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--lav); }
+  @media (max-width: 640px) {
+    .rejilla { grid-template-columns: minmax(0, 1fr); }
+    .controles input { width: 100%; }
+    .controles label { flex: 1 1 140px; }
+    .tabla-env table thead { display: none; }
+    .tabla-env table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .tabla-env table tr.total, .tabla-env table tr.subtotal { padding: 8px 10px; border-radius: 10px; background: var(--lavbg); border: 0; }
+    .tabla-env table td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 3px 0; white-space: normal; text-align: right; }
+    .tabla-env table td::before { content: attr(data-label); color: var(--mute); font-size: 13px; font-weight: 600; text-align: left; }
+    .tabla-env table td:first-child { font-weight: 700; justify-content: flex-start; align-items: baseline; gap: 10px; text-align: left; }
+    .tabla-env table td:first-child::before { display: none; }
+    .tabla-env table td:first-child br { display: none; }
+    .grupo img { aspect-ratio: 16 / 9; }
+    .tabla-env table td:empty { display: none; }
+    .acciones .boton { flex: 1; }
+  }
 
-  .lista-camas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-  .item-cama { text-align: left; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--borde); background: var(--tarjeta); cursor: pointer; }
+  /* ---------- Camas ---------- */
+  .lista-camas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+  .item-cama { text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
   .item-cama b { display: block; font-size: 16px; }
-  .item-cama span { font-size: 13px; color: var(--texto2); }
-  .item-cama.falta { border-color: var(--aviso); background: var(--aviso-suave); }
-  .item-cama.hecha { opacity: .7; }
-  .contador-grande { font-size: 34px; font-weight: 800; }
+  .item-cama span { font-size: 13px; color: var(--mute); }
+  .item-cama.falta { border: 2px solid var(--cut); padding: 11px 13px; }
+  .item-cama.hecha { opacity: .65; }
+  .contador-grande { font-family: var(--titulos); font-size: 34px; font-weight: 700; color: var(--cut); }
 
+  /* ---------- Gráfica ---------- */
   .grafica { position: relative; }
   .grafica svg { width: 100%; height: auto; display: block; }
-  .grafica text { fill: var(--texto2); font-size: 12px; }
-  .grafica .eje { stroke: var(--borde); }
-  .grafica .rej { stroke: var(--rejilla); }
-  .tooltip { position: absolute; pointer-events: none; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.18); white-space: nowrap; transform: translate(-50%, -110%); }
-  .kpi { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-  .kpi div { flex: 1; min-width: 140px; padding: 10px 12px; border-radius: 12px; background: var(--fondo); }
-  .kpi small { display: block; color: var(--texto2); font-size: 12px; }
-  .kpi b { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .grafica text { fill: var(--mute); font-size: 12px; font-family: "Figtree", sans-serif; }
+  .grafica text.tot { fill: var(--ink); font-weight: 600; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -110%); }
+  .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi div { padding: 10px 12px; border-radius: 12px; background: var(--lavbg); }
+  .kpi small { display: block; color: var(--mute); font-size: 13px; }
+  .kpi b { font-family: var(--titulos); font-size: 26px; font-variant-numeric: tabular-nums; }
+  .kpi .pico b { color: var(--cut); }
 
-  #toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #222; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 50; max-width: 92vw; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
-  #toast.error { background: var(--peligro); }
-  #toast.ok { background: #1f6f43; }
-  .modal-fondo { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .modal { background: var(--tarjeta); border-radius: 18px; padding: 18px; max-width: 420px; width: 100%; }
-  .modal h3 { margin: 0 0 8px; }
-  .modal p { margin: 0 0 14px; color: var(--texto2); }
+  #toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 50; max-width: 92vw; }
+  #toast.error { background: var(--peligro); color: #fff; }
+  #toast.ok { background: var(--green); color: var(--bg); }
+  .modal-fondo { position: fixed; inset: 0; background: rgba(20,16,25,.55); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal { background: var(--card); color: var(--ink); border-radius: 14px; padding: 20px; max-width: 420px; width: 100%; border: 1px solid var(--line); }
+  .modal h3 { margin: 0 0 8px; font-size: 22px; }
+  .modal p { margin: 0 0 16px; color: var(--mute); }
   .modal .fila-botones { justify-content: flex-end; }
-  .pin-caja { max-width: 340px; margin: 40px auto; text-align: center; }
-  .pin-caja input { text-align: center; font-size: 28px; letter-spacing: .3em; }
-  .pie { text-align: center; font-size: 12px; color: var(--texto2); padding: 18px 0 30px; }
-  .pie a { color: inherit; }
-  @media (max-width: 520px) { .acciones { grid-template-columns: 1fr; } th, td { padding: 8px 7px; } }
+  .pin-caja { max-width: 360px; margin: 30px auto; text-align: center; }
+  .pin-caja input { text-align: center; font-size: 26px; letter-spacing: .3em; }
+  .pie { text-align: center; font-size: 13px; color: var(--mute); padding: 18px 0 30px; }
 </style>
 </head>
 <body>
 <header>
-  <div class="titulo">
-    <h1>Conteo Statice</h1>
-    <small id="subtitulo">Flores Ubaté S.A.S.</small>
+  <div class="cab-fila">
+    <div class="titulo">
+      <h1>Conteo Statice</h1>
+      <small id="subtitulo">Flores Ubaté S.A.S.</small>
+    </div>
+    <button class="pildora" id="estadoRed" title="Sincronizar ahora">Conectando…</button>
+    <button class="boton-icono" id="btnTema" title="Cambiar modo claro / oscuro" aria-label="Cambiar modo claro u oscuro">◐</button>
   </div>
-  <button class="pildora" id="estadoRed" title="Sincronizar ahora">Conectando…</button>
-  <button class="boton-icono" id="btnTema" title="Cambiar modo claro / oscuro" aria-label="Cambiar modo claro u oscuro">🌙</button>
+  <div class="controles oculto" id="cabControles">
+    <label>Fecha del conteo<input type="date" id="opFecha"></label>
+    <label>Semana (AAAASS)<input id="opSemana" inputmode="numeric" maxlength="6"><span class="ayuda" id="opSemanaRango"></span></label>
+    <div class="segmentado" role="group" aria-label="Mostrar edad en">
+      <button type="button" data-unidad="dias" class="activa">Días</button>
+      <button type="button" data-unidad="semanas">Semanas</button>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -151,19 +206,19 @@
     <div id="tab-conteo">
       <div class="tarjeta">
         <h2>Datos del conteo</h2>
+        <p class="sub">Elija el bloque y la cama piloto; la variedad sale del plano de siembra.</p>
         <div class="rejilla">
           <label class="campo">Bloque<select id="opBloque"></select></label>
-          <label class="campo" style="grid-column:1/-1">Nave / cama piloto<select id="opPiloto"></select></label>
+          <label class="campo">Nave / cama piloto<select id="opPiloto"></select></label>
           <label class="campo">Variedad<div class="valor-fijo" id="opVariedad">—</div></label>
-          <label class="campo">Fecha del conteo<input type="date" id="opFecha"></label>
-          <label class="campo">Semana (AAAASS)<input id="opSemana" inputmode="numeric" maxlength="6"><span class="ayuda" id="opSemanaRango"></span></label>
         </div>
         <div id="opInfoPiloto" class="aviso oculto"></div>
       </div>
 
+      <div class="seccion"><h2>Etapas</h2><p class="sub">Cuente los tallos de las <span class="muestra">10</span> plantas en cada etapa de la guía.</p></div>
       <div class="grupos" id="opGrupos"></div>
 
-      <div class="tarjeta" style="margin-top:12px">
+      <div class="tarjeta" style="margin-top:18px">
         <div class="resumen-total"><span>Total contado: <b id="opTotal">0</b> tallos en <span class="muestra">10</span> plantas</span><span>Estimado grupo: <b id="opTotalEst">0</b></span></div>
         <div class="acciones">
           <button class="boton primario" id="btnGuardar">Guardar conteo</button>
@@ -173,7 +228,8 @@
       </div>
 
       <div class="tarjeta">
-        <h2 id="opTituloResumen">Total por semana a corte</h2>
+        <h2>Total por semana a corte</h2>
+        <p class="sub" id="opTituloResumen"></p>
         <div id="opResumenTotal"></div>
         <div id="opResumenVariedades"></div>
       </div>
@@ -191,7 +247,7 @@
           <h2 style="margin:0">Camas piloto sin conteo</h2>
           <span class="contador-grande" id="faContador">0</span>
         </div>
-        <p class="ayuda" style="color:var(--texto2);margin:4px 0 12px;font-size:13px">Toque una cama para ir a contarla.</p>
+        <p class="nota" style="margin:4px 0 12px">Toque una cama para ir a contarla.</p>
         <div class="lista-camas" id="faLista"></div>
         <h3 id="faTituloHechas">Ya contadas</h3>
         <div class="lista-camas" id="faHechas"></div>
@@ -269,7 +325,7 @@
           </div>
         </div>
         <div class="tarjeta">
-          <div class="kpi"><div><small>Total del rango</small><b id="cuTotal">0</b></div><div><small>Semana más alta</small><b id="cuPico">—</b></div><div><small>Promedio semanal</small><b id="cuProm">0</b></div></div>
+          <div class="kpi"><div><small>Total del rango</small><b id="cuTotal">0</b></div><div class="pico"><small>Semana más alta</small><b id="cuPico">—</b></div><div><small>Promedio semanal</small><b id="cuProm">0</b></div></div>
           <div class="grafica" id="cuGrafica"></div>
           <h3>Total por semana</h3>
           <div id="cuTabla"></div>
@@ -541,6 +597,10 @@ function llenarSelect(sel, valores, opcionTodos, etiqueta = (v) => v) {
    ===================================================================== */
 function iniciarOperario() {
   $('vistaOperario').classList.remove('oculto');
+  $('cabControles').classList.remove('oculto');
+  const pintarUnidad = () => document.querySelectorAll('.segmentado button').forEach((b) => b.classList.toggle('activa', b.dataset.unidad === leerLS('cs_unidad', 'dias')));
+  document.querySelectorAll('.segmentado button').forEach((b) => b.onclick = () => { guardarLS('cs_unidad', b.dataset.unidad); pintarUnidad(); pintarGrupos(); });
+  pintarUnidad();
   $('subtitulo').textContent = 'Flores Ubaté S.A.S. · Operario';
   $('pieSiembra').textContent = SIEMBRA.origen ? `${SIEMBRA.origen} (${SIEMBRA.generado})` : 'no cargado';
   document.querySelectorAll('.muestra').forEach((e) => (e.textContent = CONFIG.plantasMuestra));
@@ -593,9 +653,9 @@ function iniciarOperario() {
   // Grupos de conteo
   const cont = $('opGrupos');
   cont.innerHTML = conteos.map((_, i) => `
-    <div class="grupo">
-      <div class="cab"><b id="g${i}tit">Etapa ${i + 1}</b><span id="g${i}sem"></span></div>
+    <div class="grupo" id="g${i}card">
       <img id="g${i}img" class="oculto" alt="Referencia etapa ${i + 1}">
+      <div class="cab"><b id="g${i}tit">Etapa ${i + 1}</b><span id="g${i}edad"></span><em id="g${i}sem"></em></div>
       <div class="contador">
         <button type="button" data-i="${i}" data-d="-1" aria-label="Restar">−</button>
         <input type="number" inputmode="numeric" min="0" id="g${i}" value="0" aria-label="Tallos corte en ${i + 1} semanas">
@@ -611,7 +671,10 @@ function iniciarOperario() {
     $(`g${i}`).oninput = (e) => { conteos[i] = Math.max(0, parseInt(e.target.value, 10) || 0); pintarTotales(); };
     $(`g${i}`).onfocus = (e) => e.target.select();
   });
+  const marcar = (e) => { const g = e.target.closest('.grupo'); if (!g) return; cont.querySelectorAll('.grupo.sel').forEach((x) => x !== g && x.classList.remove('sel')); g.classList.add('sel'); };
+  cont.addEventListener('focusin', marcar);
   cont.addEventListener('click', (e) => {
+    marcar(e);
     const b = e.target.closest('button[data-i]'); if (!b) return;
     const i = +b.dataset.i; conteos[i] = Math.max(0, conteos[i] + +b.dataset.d);
     $(`g${i}`).value = conteos[i]; pintarTotales();
@@ -620,9 +683,11 @@ function iniciarOperario() {
   function pintarGrupos() {
     const s = semanaActual();
     const p = pilotoActual(), dias = diasPara(p && p.v), f = $('opFecha').value;
+    const unidad = leerLS('cs_unidad', 'dias');
     conteos.forEach((_, i) => {
-      $(`g${i}tit`).textContent = `Etapa ${i + 1} · a ${dias[i]} días`;
-      $(`g${i}sem`).textContent = semanaValida(s) ? 'Corte sem. ' + semanaCorteDe({ fecha: f, semana: s, dias }, i) : '';
+      const sem = (dias[i] / 7).toLocaleString('es-CO', { maximumFractionDigits: 1 });
+      $(`g${i}edad`).textContent = unidad === 'semanas' ? `A ${sem} semanas · ${dias[i]} días` : `A ${dias[i]} días · ${sem} semanas`;
+      $(`g${i}sem`).textContent = semanaValida(s) ? 'Corte semana ' + semanaCorteDe({ fecha: f, semana: s, dias }, i) : '';
     });
     pintarTotales();
   }
@@ -639,9 +704,7 @@ function iniciarOperario() {
     if (!p) { info.classList.add('oculto'); return; }
     const lados = Object.keys(p.lados).sort().map((l) => `lado ${l}: ${fmt(p.lados[l])}`).join(' · ');
     const ya = ultimoPorCamaSemana(registros()).find((r) => clavePiloto(r) === p.clave && r.semana === semanaActual());
-    info.className = 'aviso';
-    info.style.borderLeftColor = ya ? '' : 'var(--primario)';
-    info.style.background = ya ? '' : 'var(--primario-suave)';
+    info.className = ya ? 'aviso alerta' : 'aviso';
     info.innerHTML = `Plantas cama piloto: <b>${fmt(p.p)}</b> · grupo de ${p.camasGrupo} camas${p.g ? ` (grupo ${esc(p.g)})` : ''} · ${lados} · <b>total grupo: ${fmt(p.grupo)}</b>` +
       (ya ? `<br>⚠ Esta cama ya tiene conteo en la semana ${esc(semanaActual())} (${fmt(ya.conteos.reduce((a, b) => a + b, 0))} tallos). Si guarda otro, cuenta el más reciente.` : '');
   }
@@ -918,13 +981,13 @@ function prepararCentral() {
 
 /* ---- Gráfica SVG: curva continua (una serie) ---- */
 function graficaCurva(datos, W) {
-  const H = Math.round(Math.min(320, Math.max(220, W * 0.55))), m = { i: 52, d: 16, s: 26, b: 44 };
+  const H = Math.round(Math.min(340, Math.max(240, W * 0.6))), m = { i: 52, d: 20, s: 30, b: 56 };
   const max = Math.max(1, ...datos.map((d) => d.v));
   const paso = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / paso) * paso;
   const x = (i) => m.i + (datos.length === 1 ? (W - m.i - m.d) / 2 : i * (W - m.i - m.d) / (datos.length - 1));
   const y = (v) => H - m.b - (v / top) * (H - m.s - m.b);
   const pts = datos.map((d, i) => [x(i), y(d.v)]);
-  // Catmull-Rom -> Bézier (curva suave sin pasar por debajo de cero)
+  // Catmull-Rom -> Bézier (curva suave que no baja de cero)
   let path = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
@@ -934,24 +997,24 @@ function graficaCurva(datos, W) {
   }
   const area = `${path} L${pts[pts.length - 1][0]},${y(0)} L${pts[0][0]},${y(0)} Z`;
   const ticks = [0, .25, .5, .75, 1].map((f) => top * f);
-  const cadaX = Math.ceil(datos.length / Math.max(3, Math.floor((W - 70) / 62)));
+  const cadaX = Math.ceil(datos.length / Math.max(3, Math.floor((W - 70) / 64)));
   const iPico = datos.reduce((mi, d, i) => (d.v > datos[mi].v ? i : mi), 0);
+  const ancla = (i) => (datos.length > 1 && i === 0 ? 'start' : datos.length > 1 && i === datos.length - 1 ? 'end' : 'middle');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva de tallos estimados por semana">
-    ${ticks.map((t) => `<line class="rej" x1="${m.i}" x2="${W - m.d}" y1="${y(t)}" y2="${y(t)}"/><text x="${m.i - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
-    <line class="eje" x1="${m.i}" x2="${W - m.d}" y1="${y(0)}" y2="${y(0)}"/>
-    ${datos.map((d, i) => i % cadaX === 0 ? `<text x="${x(i)}" y="${H - m.b + 18}" text-anchor="${datos.length > 1 && i === 0 ? 'start' : datos.length > 1 && i === datos.length - 1 ? 'end' : 'middle'}">${d.s}</text>` : '').join('')}
-    <path d="${area}" fill="var(--serie-area)"/>
-    <path d="${path}" fill="none" stroke="var(--serie)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    ${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--serie)" stroke="var(--tarjeta)" stroke-width="2"/>`).join('')}
-    ${datos[iPico].v ? `<text x="${pts[iPico][0]}" y="${pts[iPico][1] - 10}" text-anchor="middle" style="fill:var(--texto);font-weight:700;font-size:12px">${fmt(datos[iPico].v)}</text>` : ''}
-    <line class="guia" x1="0" x2="0" y1="${m.s}" y2="${y(0)}" stroke="var(--texto2)" stroke-dasharray="3 3" visibility="hidden"/>
+    ${ticks.map((t) => `<line x1="${m.i}" x2="${W - m.d}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${m.i - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
+    ${datos.map((d, i) => i % cadaX === 0 ? `<text x="${x(i)}" y="${H - m.b + 20}" text-anchor="${ancla(i)}">Sem ${+d.s.slice(4)}</text><text class="tot" x="${x(i)}" y="${H - m.b + 38}" text-anchor="${ancla(i)}">${fmt(d.v)}</text>` : '').join('')}
+    <path d="${area}" fill="var(--lav)" fill-opacity=".15"/>
+    <path d="${path}" fill="none" stroke="var(--lav)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === iPico && datos[i].v ? 6 : 4}" fill="${i === iPico && datos[i].v ? 'var(--cut)' : 'var(--lav)'}" stroke="var(--card)" stroke-width="2"/>`).join('')}
+    ${datos[iPico].v ? `<text x="${pts[iPico][0]}" y="${pts[iPico][1] - 12}" text-anchor="${ancla(iPico)}" style="fill:var(--cut);font-weight:700;font-size:13px">${fmt(datos[iPico].v)}</text>` : ''}
+    <line class="guia" x1="0" x2="0" y1="${m.s}" y2="${y(0)}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/>
     <rect class="zona" x="${m.i}" y="${m.s}" width="${W - m.i - m.d}" height="${H - m.s - m.b}" fill="transparent"/>
   </svg><div class="tooltip oculto"></div>`;
 }
 function activarTooltip(cont, datos, W) {
   const svg = cont.querySelector('svg'); if (!svg) return;
   const zona = svg.querySelector('.zona'), guia = svg.querySelector('.guia'), tip = cont.querySelector('.tooltip');
-  const mi = 52, md = 16;
+  const mi = 52, md = 20;
   const mover = (ev) => {
     const r = svg.getBoundingClientRect(); const px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * W / r.width;
     const i = datos.length === 1 ? 0 : Math.max(0, Math.min(datos.length - 1, Math.round((px - mi) / ((W - mi - md) / (datos.length - 1)))));
@@ -969,8 +1032,18 @@ function activarTooltip(cont, datos, W) {
 /* =====================================================================
    ARRANQUE
    ===================================================================== */
-function pintarBotonTema() { $('btnTema').textContent = document.documentElement.dataset.tema === 'oscuro' ? '☀️' : '🌙'; }
-$('btnTema').onclick = () => { const t = document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro'; document.documentElement.dataset.tema = t; localStorage.setItem('cs_tema', t); pintarBotonTema(); };
+// Tema: sigue el modo del sistema hasta que la persona elige uno con el botón.
+const temaActual = () => document.documentElement.dataset.tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+function pintarBotonTema() { $('btnTema').title = temaActual() === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'; }
+$('btnTema').onclick = () => { const t = temaActual() === 'oscuro' ? 'claro' : 'oscuro'; document.documentElement.dataset.tema = t; try { localStorage.setItem('cs_tema', t); } catch (_) {} pintarBotonTema(); refrescar(true); };
+// Tablas en el celular: cada celda lleva la etiqueta de su columna
+new MutationObserver(() => {
+  document.querySelectorAll('.tabla-env td:not([data-label])').forEach((c) => {
+    let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan;
+    const th = c.closest('table').tHead?.rows[0]?.cells[i];
+    c.dataset.label = th ? th.textContent.trim() : '';
+  });
+}).observe(document.body, { childList: true, subtree: true });
 pintarBotonTema();
 $('estadoRed').onclick = () => sincronizar();
 if (/^\/central\/?$/.test(location.pathname) || location.hash === '#central') iniciarCentral(); else iniciarOperario();

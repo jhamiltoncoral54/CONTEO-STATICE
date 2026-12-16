@@ -62,7 +62,6 @@ const rep = [
   ['imagenes: (n) => [`img/etapa-${n}.jpg`, `img/etapa-${n}.png`, `img/etapa-${n}.webp`],', 'imagenes: (n) => [window.IMGS_DEMO[n]].filter(Boolean),'],
   ['<script src="datos/siembra.js"></script>', `<script>\n${siembra}\n${simulador}\n</script>`],
   ['<title>Conteo Statice · Flores Ubaté</title>', '<title>Conteo Statice · Flores Ubaté</title>\n<meta name="claude:search" content="Aplicación móvil para contar tallos de Statice por grupos de corte en 1 a 6 semanas y estimar la producción por bloque y variedad. Tiene vista de operario con botones grandes y una central con PIN, curva de producción y resumen para Excel. Versión de prueba sin servidor.">'],
-  ["var t = localStorage.getItem('cs_tema')", "var t = null; try { t = localStorage.getItem('cs_tema'); } catch (_) {} t = t"],
   ['<main>', aviso + '\n<main>'],
   [/href="\/central"/g, 'href="#central"'],
   [/href="\/"/g, 'href="#"'],
