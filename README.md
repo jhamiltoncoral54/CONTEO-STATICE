@@ -15,7 +15,7 @@ Aplicación web para estimar los tallos de Statice que saldrán a corte en las p
 | `scripts/excel_a_siembra.py` | Convierte el Excel del plano en `datos/siembra.js` |
 | `api/conteos.js` | Función de Vercel que guarda los conteos en Upstash Redis (Vercel KV) |
 | `datos/fuente/` | Excel original del plano de siembra |
-| `img/semana-1.jpg` … `semana-6.jpg` | Fotos de referencia de cada grupo (opcionales) |
+| `img/etapa-1.jpg` … `etapa-6.jpg` | Fotos de referencia de cada etapa (de la guía de puntos fenológicos Besos) |
 | `scripts/generar_demo.js` | Crea `demo.html`, una versión de prueba sin servidor |
 | `scripts/servidor_local.js` | Servidor para probar en el computador sin Vercel |
 
@@ -41,7 +41,9 @@ El script solo toma las filas cuya Flor es Statice (cámbielo con `--flor`).
 
 - Tallos por planta = tallos contados ÷ 10
 - Tallos estimados del grupo = tallos por planta × total de plantas del grupo de camas de la piloto
-- Semana de corte = semana del conteo + N (grupo "corte en N semanas")
+- El conteo se hace en 6 etapas según la guía de puntos fenológicos (variedad Besos): a 58, 51, 44, 37, 30 y 20 días del corte, en ese orden.
+- Semana de corte de cada etapa = semana de (fecha del conteo + días de la etapa). Ej.: conteo el 16 dic 2026 en la etapa de 58 días → corte el 12 feb 2027, semana 202706.
+- Los días se cambian en `CONFIG.etapas` y, por variedad, en `CONFIG.diasPorVariedad` (al inicio del script de `index.html`). Cada registro guarda los días con que se calculó.
 - Semanas de domingo a sábado, formato AAAASS. La semana pertenece al año de su jueves (semana 202702 = 10 al 16 de enero de 2027).
 - Si una cama piloto tiene varios conteos, en la central vale el más reciente para cada semana de corte.
 
@@ -75,4 +77,4 @@ Usa una base de datos en memoria; se borra al cerrar.
 
 ## Ajustes rápidos
 
-Al inicio del `<script>` de `index.html`, en `CONFIG`: plantas por muestra (10), número de grupos (6), intervalo de sincronización (15 s) y rutas de las imágenes.
+Al inicio del `<script>` de `index.html`, en `CONFIG`: plantas por muestra (10), días de cada etapa, intervalo de sincronización (15 s) y rutas de las imágenes.

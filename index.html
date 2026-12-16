@@ -307,12 +307,19 @@
    ===================================================================== */
 const CONFIG = {
   plantasMuestra: 10,          // plantas contadas en cada cama piloto
-  semanasGrupos: 6,            // grupos: corte en 1..6 semanas
+  // Etapas de desarrollo (guía "Puntos fenológicos Statice variedad Besos"):
+  // días que faltan para el corte en cada etapa, en el orden en que se cuentan.
+  etapas: [58, 51, 44, 37, 30, 20],
+  // Días por variedad (si una variedad no está aquí, usa "etapas"). Ej.: 'Navy': [60, 53, 46, 39, 32, 22],
+  diasPorVariedad: {
+    'Besos': [58, 51, 44, 37, 30, 20],
+  },
   sincronizarCadaMs: 15000,    // sincronización con la base de datos
   api: '/api/conteos',
   // Imagen de referencia de cada grupo: img/semana-1.jpg ... img/semana-6.jpg (o .png / .webp).
   // Si no existe, no se muestra.
-  imagenes: (n) => [`img/semana-${n}.jpg`, `img/semana-${n}.png`, `img/semana-${n}.webp`],
+  // Foto de referencia de cada etapa: img/etapa-1.jpg ... img/etapa-6.jpg (o .png / .webp).
+  imagenes: (n) => [`img/etapa-${n}.jpg`, `img/etapa-${n}.png`, `img/etapa-${n}.webp`],
 };
 
 /* =====================================================================
@@ -406,19 +413,28 @@ const nombrePiloto = (p) => `Nave ${p.n} · Cama ${p.c} (lado ${p.l})`;
 
 /* =====================================================================
    CÁLCULOS
-   tallos/planta = contados ÷ 10;  estimado = tallos/planta × plantas del grupo
-   (lado A + lado B de la nave). Semana de corte = semana de conteo + N.
+   tallos/planta = contados ÷ 10;  estimado = tallos/planta × plantas del grupo.
+   Semana de corte = semana de (fecha del conteo + días que faltan en la etapa).
    ===================================================================== */
 function estimar(reg, i) {
   const tpp = (reg.conteos[i] || 0) / (reg.plantasMuestra || CONFIG.plantasMuestra);
   return tpp * (reg.plantasGrupo || 0);
 }
-// Una fila por registro y grupo
+function diasPara(variedad) { return CONFIG.diasPorVariedad[variedad] || CONFIG.etapas; }
+// Semana de corte de la etapa i = semana de (fecha del conteo + días de la etapa).
+// Registros sin días guardados usan la variedad (o semana de conteo + i + 1 si no hay fecha).
+function semanaCorteDe(r, i) {
+  const d = (r.dias && r.dias.length ? r.dias : diasPara(r.variedad))[i];
+  const base = r.fecha && /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) ? aUTC(r.fecha) : semanaValida(r.semana) ? domingoDeSemana(r.semana) : null;
+  if (d == null || base == null) return sumarSemanas(r.semana, i + 1);
+  return semanaDeFecha(aISO(base + d * DIA));
+}
+// Una fila por registro y etapa
 function proyecciones(lista) {
   const out = [];
   lista.forEach((r) => {
-    for (let i = 0; i < CONFIG.semanasGrupos; i++) {
-      out.push({ reg: r, clave: clavePiloto(r), bloque: r.bloque, variedad: r.variedad, semanaConteo: r.semana, semanaCorte: sumarSemanas(r.semana, i + 1), contados: r.conteos[i] || 0, estimado: estimar(r, i) });
+    for (let i = 0; i < CONFIG.etapas.length; i++) {
+      out.push({ reg: r, clave: clavePiloto(r), bloque: r.bloque, variedad: r.variedad, semanaConteo: r.semana, semanaCorte: semanaCorteDe(r, i), contados: r.conteos[i] || 0, estimado: estimar(r, i) });
     }
   });
   return out;
@@ -528,7 +544,7 @@ function iniciarOperario() {
   $('subtitulo').textContent = 'Flores Ubaté S.A.S. · Operario';
   $('pieSiembra').textContent = SIEMBRA.origen ? `${SIEMBRA.origen} (${SIEMBRA.generado})` : 'no cargado';
   document.querySelectorAll('.muestra').forEach((e) => (e.textContent = CONFIG.plantasMuestra));
-  const conteos = Array(CONFIG.semanasGrupos).fill(0);
+  const conteos = Array(CONFIG.etapas.length).fill(0);
   const pref = leerLS('cs_operario', {});
 
   // Pestañas
@@ -578,8 +594,8 @@ function iniciarOperario() {
   const cont = $('opGrupos');
   cont.innerHTML = conteos.map((_, i) => `
     <div class="grupo">
-      <div class="cab"><b>Corte en ${i + 1} semana${i ? 's' : ''}</b><span id="g${i}sem"></span></div>
-      <img id="g${i}img" class="oculto" alt="Referencia corte en ${i + 1} semana${i ? 's' : ''}">
+      <div class="cab"><b id="g${i}tit">Etapa ${i + 1}</b><span id="g${i}sem"></span></div>
+      <img id="g${i}img" class="oculto" alt="Referencia etapa ${i + 1}">
       <div class="contador">
         <button type="button" data-i="${i}" data-d="-1" aria-label="Restar">−</button>
         <input type="number" inputmode="numeric" min="0" id="g${i}" value="0" aria-label="Tallos corte en ${i + 1} semanas">
@@ -603,7 +619,11 @@ function iniciarOperario() {
   });
   function pintarGrupos() {
     const s = semanaActual();
-    conteos.forEach((_, i) => $(`g${i}sem`).textContent = semanaValida(s) ? 'Sem. ' + sumarSemanas(s, i + 1) : '');
+    const p = pilotoActual(), dias = diasPara(p && p.v), f = $('opFecha').value;
+    conteos.forEach((_, i) => {
+      $(`g${i}tit`).textContent = `Etapa ${i + 1} · a ${dias[i]} días`;
+      $(`g${i}sem`).textContent = semanaValida(s) ? 'Corte sem. ' + semanaCorteDe({ fecha: f, semana: s, dias }, i) : '';
+    });
     pintarTotales();
   }
   function pintarTotales() {
@@ -636,7 +656,7 @@ function iniciarOperario() {
     if (!tot && !(await confirmar('Conteo en cero', 'Todos los grupos están en 0. ¿Guardar de todas formas?', 'Guardar', false))) return;
     const reg = {
       id: nuevoId(), fecha: f, semana: s, bloque: p.b, nave: p.n, lado: p.l, cama: p.c, variedad: p.v,
-      plantasMuestra: CONFIG.plantasMuestra, plantasPiloto: p.p, plantasLados: p.lados, plantasGrupo: p.grupo,
+      plantasMuestra: CONFIG.plantasMuestra, plantasPiloto: p.p, plantasLados: p.lados, plantasGrupo: p.grupo, dias: diasPara(p.v),
       conteos: [...conteos], creado: new Date().toISOString(), dispositivo: DISPOSITIVO,
     };
     estado.cola.push({ op: 'post', reg }); guardarCola();
@@ -735,7 +755,7 @@ function prepararCentral() {
   const variedades = () => [...new Set([...SIEMBRA.variedades, ...registros().map((r) => r.variedad)])].sort(ordenNat);
   const hoySem = semanaDeFecha(hoyISO());
   $('cuDesde').value = $('rsDesde').value = hoySem;
-  $('cuHasta').value = $('rsHasta').value = sumarSemanas(hoySem, CONFIG.semanasGrupos);
+  $('cuHasta').value = $('rsHasta').value = sumarSemanas(hoySem, Math.ceil(Math.max(...CONFIG.etapas) / 7) + 1);
   ['reBloque', 'reFecha', 'reSemana', 'toSemana', 'toMedida', 'cuDesde', 'cuHasta', 'cuBloque', 'cuVariedad', 'rsDesde', 'rsHasta'].forEach((id) => $(id).addEventListener('input', () => refrescar(true)));
   $('reLimpiar').onclick = () => { $('reBloque').value = $('reFecha').value = $('reSemana').value = ''; refrescar(true); };
 
@@ -792,7 +812,7 @@ function prepararCentral() {
     $('reCuenta').textContent = `${lista.length} registro(s)`;
     if (!lista.length) { $('reTabla').innerHTML = '<div class="vacio">No hay registros con esos filtros.</div>'; botonesRegistros(); return; }
     const marcados = new Set(seleccionados());
-    const cab = Array.from({ length: CONFIG.semanasGrupos }, (_, i) => `<th class="num">${i + 1} sem</th>`).join('');
+    const cab = CONFIG.etapas.map((d, i) => `<th class="num">Et. ${i + 1}<br>${d} d</th>`).join('');
     const filas = lista.map((r) => {
       const c = cambios[r.id] || r.conteos;
       const est = c.reduce((a, _, k) => a + estimar({ ...r, conteos: c }, k), 0);

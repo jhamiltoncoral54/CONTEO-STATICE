@@ -8,8 +8,18 @@ const salida = process.argv[2] || path.join(raiz, 'demo.html');
 let html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
 const siembra = fs.readFileSync(path.join(raiz, 'datos', 'siembra.js'), 'utf8');
 
+// Fotos de las etapas incrustadas (la demo es un solo archivo)
+const imgs = {};
+for (let n = 1; n <= 6; n++) {
+  for (const ext of ['jpg', 'png', 'webp']) {
+    const f = path.join(raiz, 'img', `etapa-${n}.${ext}`);
+    if (fs.existsSync(f)) { imgs[n] = `data:image/${ext === 'jpg' ? 'jpeg' : ext};base64,` + fs.readFileSync(f).toString('base64'); break; }
+  }
+}
+
 const simulador = `
 window.MODO_DEMO = true;
+window.IMGS_DEMO = ${JSON.stringify(imgs)};
 (function () {
   // API simulada: misma interfaz que /api/conteos, guardada en este navegador.
   const PIN = '1234', K = 'cs_demo_db';
@@ -49,6 +59,7 @@ window.MODO_DEMO = true;
 const aviso = `<div style="background:#fff4e0;color:#5a3a00;font-size:13px;padding:8px 14px;text-align:center">Versión de prueba: los conteos se guardan solo en este navegador. PIN de la central: 1234.</div>`;
 
 const rep = [
+  ['imagenes: (n) => [`img/etapa-${n}.jpg`, `img/etapa-${n}.png`, `img/etapa-${n}.webp`],', 'imagenes: (n) => [window.IMGS_DEMO[n]].filter(Boolean),'],
   ['<script src="datos/siembra.js"></script>', `<script>\n${siembra}\n${simulador}\n</script>`],
   ['<title>Conteo Statice · Flores Ubaté</title>', '<title>Conteo Statice · Flores Ubaté</title>\n<meta name="claude:search" content="Aplicación móvil para contar tallos de Statice por grupos de corte en 1 a 6 semanas y estimar la producción por bloque y variedad. Tiene vista de operario con botones grandes y una central con PIN, curva de producción y resumen para Excel. Versión de prueba sin servidor.">'],
   ["var t = localStorage.getItem('cs_tema')", "var t = null; try { t = localStorage.getItem('cs_tema'); } catch (_) {} t = t"],

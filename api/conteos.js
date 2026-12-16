@@ -61,6 +61,7 @@ function limpiar(r) {
     plantasPiloto: n(r.plantasPiloto), plantasLados: r.plantasLados && typeof r.plantasLados === 'object'
       ? Object.fromEntries(Object.entries(r.plantasLados).slice(0, 6).map(([k, v]) => [String(k).slice(0, 4), n(v)])) : {},
     plantasGrupo: n(r.plantasGrupo),
+    dias: Array.isArray(r.dias) ? r.dias.slice(0, 6).map(n) : undefined,
     conteos,
     creado: r.creado || new Date().toISOString(),
     modificado: r.modificado || null,

@@ -1,8 +1,8 @@
-Imágenes de referencia de cada grupo (opcionales).
-Guarde aquí una foto por grupo con estos nombres:
-  semana-1.jpg  (corte en 1 semana)
-  semana-2.jpg
-  ...
-  semana-6.jpg
-También sirven .png o .webp. Si falta una imagen, ese grupo se muestra sin foto.
-Recomendado: fotos horizontales de menos de 200 KB para que carguen rápido en el campo.
+Fotos de referencia de cada etapa (tomadas de la guía "Puntos fenológicos Statice variedad Besos"):
+  etapa-1.jpg  a 58 días del corte
+  etapa-2.jpg  a 51 días
+  etapa-3.jpg  a 44 días
+  etapa-4.jpg  a 37 días
+  etapa-5.jpg  a 30 días
+  etapa-6.jpg  a 20 días
+Para cambiarlas, reemplace el archivo con el mismo nombre (.jpg, .png o .webp). Si falta una, esa etapa se muestra sin foto.
