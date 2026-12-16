@@ -1,0 +1,8 @@
+Imágenes de referencia de cada grupo (opcionales).
+Guarde aquí una foto por grupo con estos nombres:
+  semana-1.jpg  (corte en 1 semana)
+  semana-2.jpg
+  ...
+  semana-6.jpg
+También sirven .png o .webp. Si falta una imagen, ese grupo se muestra sin foto.
+Recomendado: fotos horizontales de menos de 200 KB para que carguen rápido en el campo.

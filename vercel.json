@@ -1,0 +1,5 @@
+{
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/central", "destination": "/index.html" }],
+  "headers": [{ "source": "/datos/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+}

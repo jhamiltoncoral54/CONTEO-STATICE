@@ -1,0 +1,78 @@
+# Conteo Statice · Flores Ubaté S.A.S.
+
+Aplicación web para estimar los tallos de Statice que saldrán a corte en las próximas 1 a 6 semanas, a partir del conteo de 10 plantas en la cama piloto de cada nave.
+
+- **Operario** (`/`): pestañas *Conteo* y *Falta por contar*.
+- **Central** (`/central`): protegida con PIN. Registros, correcciones, borrado masivo, totales, curva y resumen para Excel.
+- Funciona sin señal: los conteos quedan en el teléfono y se envían cada 15 segundos cuando vuelve la conexión.
+
+## Archivos
+
+| Archivo | Para qué sirve |
+|---|---|
+| `index.html` | Toda la aplicación (operario y central) |
+| `datos/siembra.js` | Plano de siembra (se genera con el script) |
+| `scripts/excel_a_siembra.py` | Convierte el Excel del plano en `datos/siembra.js` |
+| `api/conteos.js` | Función de Vercel que guarda los conteos en Upstash Redis (Vercel KV) |
+| `datos/fuente/` | Excel original del plano de siembra |
+| `img/semana-1.jpg` … `semana-6.jpg` | Fotos de referencia de cada grupo (opcionales) |
+| `scripts/generar_demo.js` | Crea `demo.html`, una versión de prueba sin servidor |
+| `scripts/servidor_local.js` | Servidor para probar en el computador sin Vercel |
+
+## 1. Cargar el plano de siembra
+
+El Excel debe tener las columnas **Bloque, Nave, Lado, Cama, Variedad, Total plantas, Piloto** (VERDADERO/FALSO) y, opcionalmente, **Piloto/homogenea** y **Flor**. El plano actual está en `datos/fuente/PLANO DE SIEMBRA SAZ.xlsx` (6 bloques, 552 camas, 133 camas piloto).
+
+Para actualizarlo, reemplace ese archivo por el nuevo reporte y ejecute:
+
+```bash
+pip install openpyxl
+python scripts/excel_a_siembra.py "datos/fuente/PLANO DE SIEMBRA SAZ.xlsx" --hoja Sheet1
+# Opcional: solo algunos bloques
+python scripts/excel_a_siembra.py plano.xlsx --hoja Statice --bloques 10 11 12
+```
+
+Esto reemplaza `datos/siembra.js`. Súbalo a GitHub y Vercel publica el cambio solo.
+El script solo toma las filas cuya Flor es Statice (cámbielo con `--flor`).
+
+**Cómo se agrupan las camas:** la columna *Piloto/homogenea* define los grupos dentro de cada bloque: las camas `1` forman el grupo 1 y la cama `1P` es su piloto. La "P" basta para marcar la piloto, aunque la columna *Piloto* diga FALSO. Si el Excel no trae esa columna, cada piloto representa las camas de su nave y variedad. La nave es la suma de sus grupos (lado A y lado B).
+
+## 2. Cálculos
+
+- Tallos por planta = tallos contados ÷ 10
+- Tallos estimados del grupo = tallos por planta × total de plantas del grupo de camas de la piloto
+- Semana de corte = semana del conteo + N (grupo "corte en N semanas")
+- Semanas de domingo a sábado, formato AAAASS. La semana pertenece al año de su jueves (semana 202702 = 10 al 16 de enero de 2027).
+- Si una cama piloto tiene varios conteos, en la central vale el más reciente para cada semana de corte.
+
+## 3. Publicar en GitHub y Vercel
+
+1. Cree un repositorio en GitHub y suba todos estos archivos.
+2. En [vercel.com](https://vercel.com) → **Add New… → Project** → importe el repositorio. No hay que configurar nada de compilación (Framework: *Other*).
+3. En el proyecto de Vercel → **Storage** → cree o conecte una base **Upstash Redis** (Marketplace). Vercel agrega solas las variables `KV_REST_API_URL` y `KV_REST_API_TOKEN`.
+4. En **Settings → Environment Variables** agregue `CENTRAL_PIN` con el PIN de la central. Si no la crea, el PIN es `1234`.
+5. Vuelva a desplegar (**Deployments → Redeploy**) para que tome las variables.
+
+La página principal es el operario; la central queda en `https://SU-PROYECTO.vercel.app/central`.
+
+## 4. Probar en el computador
+
+```bash
+node scripts/servidor_local.js
+# http://localhost:3000  y  http://localhost:3000/central  (PIN 1234)
+```
+
+Usa una base de datos en memoria; se borra al cerrar.
+
+## API (`/api/conteos`)
+
+| Método | Uso |
+|---|---|
+| `GET /api/conteos?bloque=&semana=&fecha=` | Lista registros (filtros opcionales) |
+| `POST /api/conteos` | Crea uno o varios registros (`{registros:[...]}`). Corregir uno existente requiere cabecera `x-pin` |
+| `DELETE /api/conteos?id=ID` | Borra uno (el mismo teléfono que lo creó, o con `x-pin`) |
+| `DELETE /api/conteos` con `{ids:[...]}` | Borrado masivo (requiere `x-pin`) |
+
+## Ajustes rápidos
+
+Al inicio del `<script>` de `index.html`, en `CONFIG`: plantas por muestra (10), número de grupos (6), intervalo de sincronización (15 s) y rutas de las imágenes.

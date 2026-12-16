@@ -1,0 +1,8 @@
+{
+  "name": "conteo-statice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Conteo Statice - Flores Ubaté S.A.S.",
+  "engines": { "node": ">=18" },
+  "scripts": { "dev": "node scripts/servidor_local.js" }
+}
