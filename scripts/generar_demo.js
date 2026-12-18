@@ -1,11 +1,9 @@
 // Genera una versión de demostración en un solo archivo (sin servidor):
 // incluye el plano de siembra y guarda los conteos solo en el navegador.
-// Uso: node scripts/generar_demo.js [salida.html]
+// Uso: node scripts/generar_demo.js [carpeta]   (crea demo/index.html y demo/central.html)
 const fs = require('fs');
 const path = require('path');
 const raiz = path.join(__dirname, '..');
-const salida = process.argv[2] || path.join(raiz, 'demo.html');
-let html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
 const siembra = fs.readFileSync(path.join(raiz, 'datos', 'siembra.js'), 'utf8');
 
 // Fotos de las etapas incrustadas (la demo es un solo archivo)
@@ -53,23 +51,28 @@ window.IMGS_DEMO = ${JSON.stringify(imgs)};
     }
     return resp(405, { ok: false, error: 'Método no permitido.' });
   };
-  addEventListener('hashchange', () => location.reload());
 })();`;
 
-const aviso = `<div style="background:#fff4e0;color:#5a3a00;font-size:13px;padding:8px 14px;text-align:center">Versión de prueba: los conteos se guardan solo en este navegador. PIN de la central: 1234.</div>`;
+const aviso = (enlace) => `<div style="background:#fff4e0;color:#5a3a00;font-size:13px;padding:8px 14px;text-align:center">Versión de prueba: los conteos se guardan solo en este navegador. PIN de la central: 1234. ${enlace}</div>`;
 
-const rep = [
-  ['imagenes: (n) => [`img/etapa-${n}.jpg`, `img/etapa-${n}.png`, `img/etapa-${n}.webp`],', 'imagenes: (n) => [window.IMGS_DEMO[n]].filter(Boolean),'],
-  ['<script src="datos/siembra.js"></script>', `<script>\n${siembra}\n${simulador}\n</script>`],
-  ['<title>Conteo Statice · Flores Ubaté</title>', '<title>Conteo Statice · Flores Ubaté</title>\n<meta name="claude:search" content="Aplicación móvil para contar tallos de Statice por grupos de corte en 1 a 6 semanas y estimar la producción por bloque y variedad. Tiene vista de operario con botones grandes y una central con PIN, curva de producción y resumen para Excel. Versión de prueba sin servidor.">'],
-  ['<main>', aviso + '\n<main>'],
-  [/href="\/central"/g, 'href="#central"'],
-  [/href="\/"/g, 'href="#"'],
-  ["sessionStorage.removeItem('cs_pin'); location.reload();", "sessionStorage.removeItem('cs_pin'); location.hash = ''; location.reload();"],
+const archivos = [
+  { fuente: 'index.html', salida: 'index.html', titulo: 'Conteo Statice · Operario', enlace: '<a href="central.html" style="color:inherit;font-weight:700">Abrir la central</a>' },
+  { fuente: 'central.html', salida: 'central.html', titulo: 'Conteo Statice · Central', enlace: '<a href="index.html" style="color:inherit;font-weight:700">Abrir el operario</a>' },
 ];
-for (const [a, b] of rep) {
-  if (typeof a === 'string' ? !html.includes(a) : !a.test(html)) throw new Error('No encontré: ' + a);
-  html = html.replace(a, b);
+const carpeta = process.argv[2] || path.join(raiz, 'demo');
+fs.mkdirSync(carpeta, { recursive: true });
+for (const a of archivos) {
+  let html = fs.readFileSync(path.join(raiz, a.fuente), 'utf8');
+  const rep = [
+    ['imagenes: (n) => [`img/etapa-${n}.jpg`, `img/etapa-${n}.png`, `img/etapa-${n}.webp`],', 'imagenes: (n) => [window.IMGS_DEMO[n]].filter(Boolean),'],
+    ['<script src="datos/siembra.js"></script>', `<script>\n${siembra}\n${simulador}\n</script>`],
+    [`<title>${a.titulo}</title>`, `<title>${a.titulo}</title>\n<meta name="claude:search" content="Aplicación móvil para contar tallos de Statice por etapas de desarrollo y estimar la producción por bloque y variedad. Operario con botones grandes y central con PIN, curva de producción y resumen para Excel. Versión de prueba sin servidor.">`],
+    ['<main>', aviso(a.enlace) + '\n<main>'],
+  ];
+  for (const [x, y] of rep) {
+    if (!html.includes(x)) { if (x.startsWith('imagenes')) continue; throw new Error(`${a.fuente}: no encontré ${x.slice(0, 60)}`); }
+    html = html.replace(x, y);
+  }
+  fs.writeFileSync(path.join(carpeta, a.salida), html);
+  console.log('Demo:', path.join(carpeta, a.salida), (html.length / 1024).toFixed(0) + ' KB');
 }
-fs.writeFileSync(salida, html);
-console.log('Demo generada en', salida, (html.length / 1024).toFixed(0) + ' KB');

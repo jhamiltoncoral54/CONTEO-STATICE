@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6b3fa0">
+<title>Conteo Statice · Central</title>
+<script>
+  // Tema antes de pintar para evitar parpadeo
+  (function () {
+    var t = null; try { t = localStorage.getItem('cs_tema'); } catch (e) {}
+    if (t) document.documentElement.dataset.tema = t;  // si no hay elección, sigue el modo del sistema
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #141019);
+    --ink: light-dark(#1d1626, #efe9f6);
+    --mute: light-dark(#5f566b, #b3a8c2);
+    --lav: light-dark(#6b3fa0, #b892e6);
+    --lavbg: light-dark(#f1eaf9, #251b33);
+    --green: light-dark(#3f7a2b, #86c56c);
+    --greenbg: light-dark(#eaf4e3, #1a2616);
+    --cut: light-dark(#c2185b, #ff6fa5);
+    --line: light-dark(#ddd3e8, #3a2f48);
+    --card: light-dark(#ffffff, #1c1624);
+    --sobre-lav: light-dark(#ffffff, #141019); /* texto sobre --lav */
+    --peligro: light-dark(#b3261e, #ff8a80);
+    --titulos: "Fraunces", Georgia, serif;
+    /* alias usados en el código */
+    --texto: var(--ink); --texto2: var(--mute); --borde: var(--line); --tarjeta: var(--card);
+    --primario: var(--lav); --primario-suave: var(--lavbg); --fondo: var(--lavbg);
+  }
+  :root[data-tema="claro"] { color-scheme: light; }
+  :root[data-tema="oscuro"] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--lavbg); color: var(--ink); font: 16px/1.5 "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; padding-bottom: env(safe-area-inset-bottom); overflow-x: clip; }
+  button, input, select { font: inherit; color: inherit; }
+  .oculto { display: none !important; }
+  h1, h2, h3 { font-family: var(--titulos); font-weight: 600; line-height: 1.15; margin: 0; }
+
+  /* ---------- Encabezado (banda lavanda) ---------- */
+  header { background: var(--lav); color: var(--sobre-lav); padding: 14px 16px 16px; padding-top: calc(14px + env(safe-area-inset-top)); }
+  .cab-fila { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header .titulo { flex: 1; }
+  header h1 { font-size: clamp(26px, 6vw, 36px); font-weight: 700; }
+  header small { font-size: 13px; opacity: .9; }
+  .pildora { font-size: 13px; padding: 8px 12px; min-height: 36px; border-radius: 99px; background: transparent; color: inherit; border: 1px solid currentColor; white-space: nowrap; cursor: pointer; }
+  .pildora::before { content: "●"; margin-right: 6px; }
+  .pildora.sin-senal::before { color: #ffd166; }
+  .boton-icono { width: 44px; height: 44px; border-radius: 12px; border: 1px solid currentColor; background: transparent; color: inherit; font-size: 18px; cursor: pointer; }
+  .controles { max-width: 1100px; margin: 12px auto 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .segmentado { margin-top: 22px; }
+  .controles label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+  .controles input { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 0; background: #fff; color: #1d1626; font-size: 16px; font-weight: 600; width: 170px; }
+  .controles .ayuda { font-weight: 400; font-size: 12px; opacity: .9; min-height: 18px; }
+  .segmentado { display: inline-flex; background: rgba(255,255,255,.18); border-radius: 12px; padding: 3px; }
+  .segmentado button { min-height: 38px; padding: 6px 14px; border: 0; border-radius: 10px; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
+  .segmentado button.activa { background: #fff; color: #6b3fa0; }
+
+  /* ---------- Cuerpo ---------- */
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .pestanas { display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; }
+  .pestanas button { flex: 1; min-height: 44px; border: 1px solid var(--lav); background: transparent; color: var(--lav); padding: 10px 14px; border-radius: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .pestanas button.activa { background: var(--lav); color: var(--sobre-lav); }
+
+  .tarjeta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+  .tarjeta h2, .seccion h2 { font-size: clamp(22px, 4.5vw, 28px); margin-bottom: 4px; }
+  .sub { color: var(--mute); font-size: 14px; margin: 0 0 14px; }
+  .tarjeta h3 { font-family: "Figtree", sans-serif; font-weight: 700; font-size: 16px; margin: 18px 0 8px; }
+  .seccion { margin: 26px 0 12px; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mute); font-weight: 600; }
+  .campo select, .campo input, .entrada { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 500; }
+  .campo .ayuda { font-weight: 400; font-size: 12px; }
+  .valor-fijo { min-height: 44px; padding: 10px 12px; border-radius: 12px; background: var(--greenbg); color: var(--green); font-size: 16px; font-weight: 700; }
+  input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--lav) 50%, transparent); outline-offset: 2px; }
+  a { color: var(--lav); }
+
+  /* ---------- Tarjetas de etapa ---------- */
+  .grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+  .grupo { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .grupo.sel { border: 2px solid var(--cut); padding: 11px; }
+  .grupo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: var(--lavbg); }
+  .grupo .cab b { display: block; font-size: 17px; }
+  .grupo .cab span { display: block; color: var(--mute); font-size: 14px; }
+  .grupo .cab em { font-style: normal; color: var(--lav); font-weight: 600; font-size: 13px; }
+  .contador { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; margin-top: auto; }
+  .contador button { height: 52px; border-radius: 12px; border: 1.5px solid var(--lav); background: transparent; color: var(--lav); font-size: 26px; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none; }
+  .contador button:active { background: var(--lavbg); }
+  .contador input { height: 52px; text-align: center; font-size: 24px; font-weight: 700; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); width: 100%; }
+  .grupo .estim { font-size: 13px; color: var(--green); text-align: center; min-height: 18px; }
+
+  /* ---------- Botones ---------- */
+  .boton { min-height: 48px; padding: 10px 20px; border-radius: 12px; border: 1.5px solid var(--lav); background: transparent; color: var(--lav); font-size: 16px; font-weight: 700; cursor: pointer; }
+  .boton.primario { background: var(--lav); color: var(--sobre-lav); }
+  .boton.peligro { border-color: var(--peligro); color: var(--peligro); background: transparent; }
+  .modal .boton.peligro { background: var(--peligro); color: #fff; }
+  .boton.chico { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+  .boton:disabled { opacity: .4; cursor: not-allowed; }
+  .acciones { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin: 14px 0 6px; }
+  .fila-botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .resumen-total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; padding: 12px 14px; border-radius: 12px; background: var(--greenbg); color: var(--ink); }
+  .resumen-total b { color: var(--green); font-size: 18px; }
+  .aviso { padding: 10px 12px; border-radius: 12px; background: var(--lavbg); color: var(--ink); font-size: 14px; margin-top: 12px; }
+  .aviso.alerta { border: 1px solid var(--cut); }
+  .vacio { color: var(--mute); text-align: center; padding: 18px 8px; font-size: 15px; font-style: italic; }
+  .nota { color: var(--mute); font-size: 13px; }
+
+  /* ---------- Tablas planas ---------- */
+  .tabla-env { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { font-size: 12px; font-weight: 600; color: var(--mute); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.total td { font-weight: 700; background: var(--lavbg); }
+  tr.subtotal td { font-weight: 700; }
+  td input.mini { width: 62px; min-height: 40px; padding: 4px 6px; text-align: right; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 15px; }
+  td input.mini.cambiado { border: 2px solid var(--cut); }
+  td input[type=checkbox], th input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--lav); }
+  @media (max-width: 640px) {
+    .rejilla { grid-template-columns: minmax(0, 1fr); }
+    .controles input { width: 100%; }
+    .controles label { flex: 1 1 140px; }
+    .tabla-env table thead { display: none; }
+    .tabla-env table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .tabla-env table tr.total, .tabla-env table tr.subtotal { padding: 8px 10px; border-radius: 10px; background: var(--lavbg); border: 0; }
+    .tabla-env table td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 3px 0; white-space: normal; text-align: right; }
+    .tabla-env table td::before { content: attr(data-label); color: var(--mute); font-size: 13px; font-weight: 600; text-align: left; }
+    .tabla-env table td:first-child { font-weight: 700; justify-content: flex-start; align-items: baseline; gap: 10px; text-align: left; }
+    .tabla-env table td:first-child::before { display: none; }
+    .tabla-env table td:first-child br { display: none; }
+    .grupo img { aspect-ratio: 16 / 9; }
+    .tabla-env table td:empty { display: none; }
+    .acciones .boton { flex: 1; }
+  }
+
+  /* ---------- Camas ---------- */
+  .lista-camas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+  .item-cama { text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .item-cama b { display: block; font-size: 16px; }
+  .item-cama span { font-size: 13px; color: var(--mute); }
+  .item-cama.falta { border: 2px solid var(--cut); padding: 11px 13px; }
+  .item-cama.hecha { opacity: .65; }
+  .contador-grande { font-family: var(--titulos); font-size: 34px; font-weight: 700; color: var(--cut); }
+
+  /* ---------- Gráfica ---------- */
+  .grafica { position: relative; }
+  .grafica svg { width: 100%; height: auto; display: block; }
+  .grafica text { fill: var(--mute); font-size: 12px; font-family: "Figtree", sans-serif; }
+  .grafica text.tot { fill: var(--ink); font-weight: 600; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -110%); }
+  .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi div { padding: 10px 12px; border-radius: 12px; background: var(--lavbg); }
+  .kpi small { display: block; color: var(--mute); font-size: 13px; }
+  .kpi b { font-family: var(--titulos); font-size: 26px; font-variant-numeric: tabular-nums; }
+  .kpi .pico b { color: var(--cut); }
+
+  #toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 50; max-width: 92vw; }
+  #toast.error { background: var(--peligro); color: #fff; }
+  #toast.ok { background: var(--green); color: var(--bg); }
+  .modal-fondo { position: fixed; inset: 0; background: rgba(20,16,25,.55); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal { background: var(--card); color: var(--ink); border-radius: 14px; padding: 20px; max-width: 420px; width: 100%; border: 1px solid var(--line); }
+  .modal h3 { margin: 0 0 8px; font-size: 22px; }
+  .modal p { margin: 0 0 16px; color: var(--mute); }
+  .modal .fila-botones { justify-content: flex-end; }
+  .pin-caja { max-width: 360px; margin: 30px auto; text-align: center; }
+  .pin-caja input { text-align: center; font-size: 26px; letter-spacing: .3em; }
+  .pie { text-align: center; font-size: 13px; color: var(--mute); padding: 18px 0 30px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="cab-fila">
+    <div class="titulo">
+      <h1>Conteo Statice</h1>
+      <small id="subtitulo">Flores Ubaté S.A.S.</small>
+    </div>
+    <button class="pildora" id="estadoRed" title="Sincronizar ahora">Conectando…</button>
+    <button class="boton-icono" id="btnTema" title="Cambiar modo claro / oscuro" aria-label="Cambiar modo claro u oscuro">◐</button>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== VISTA CENTRAL ===================== -->
+  <section id="vistaCentral" class="oculto">
+    <div id="cePin" class="tarjeta pin-caja">
+      <h2>Central</h2>
+      <p style="color:var(--texto2)">Ingrese el PIN para continuar</p>
+      <input class="entrada" type="password" id="cePinInput" inputmode="numeric" autocomplete="off" maxlength="12">
+      <button class="boton primario" id="cePinBtn" style="width:100%;margin-top:10px">Entrar</button>
+      <p id="cePinError" style="color:var(--peligro)"></p>
+          </div>
+
+    <div id="ceContenido" class="oculto">
+      <nav class="pestanas">
+        <button data-tab="registros" class="activa">Registros</button>
+        <button data-tab="totales">Totales</button>
+        <button data-tab="curva">Curva</button>
+        <button data-tab="resumen">Resumen</button>
+      </nav>
+
+      <!-- Registros -->
+      <div id="tab-registros">
+        <div class="tarjeta">
+          <h2>Filtrar registros</h2>
+          <div class="rejilla">
+            <label class="campo">Bloque<select id="reBloque"></select></label>
+            <label class="campo">Fecha de conteo<input type="date" id="reFecha"></label>
+            <label class="campo">Semana (AAAASS)<input id="reSemana" inputmode="numeric" maxlength="6" placeholder="Todas"></label>
+          </div>
+          <div class="fila-botones" style="margin-top:10px">
+            <button class="boton chico" id="reLimpiar">Quitar filtros</button>
+            <span id="reCuenta" style="color:var(--texto2);font-size:14px"></span>
+          </div>
+        </div>
+        <div class="tarjeta">
+          <div class="fila-botones" style="justify-content:space-between;margin-bottom:10px">
+            <h2 style="margin:0">Registros</h2>
+            <div class="fila-botones">
+              <button class="boton chico primario" id="reGuardarTodo" disabled>Guardar correcciones</button>
+              <button class="boton chico peligro" id="reBorrar" disabled>Borrar seleccionados</button>
+            </div>
+          </div>
+          <div id="reTabla"><div class="vacio">Elija un bloque, una fecha o una semana para ver los registros.</div></div>
+        </div>
+      </div>
+
+      <!-- Totales -->
+      <div id="tab-totales" class="oculto">
+        <div class="tarjeta">
+          <h2>Totales por semana a corte y bloque</h2>
+          <div class="rejilla">
+            <label class="campo">Semana de conteo<input id="toSemana" inputmode="numeric" maxlength="6" placeholder="Último conteo de cada cama"><span class="ayuda">Vacío: usa el último conteo de cada cama piloto.</span></label>
+            <label class="campo">Mostrar<select id="toMedida"><option value="estimado">Tallos estimados</option><option value="contados">Tallos contados</option></select></label>
+          </div>
+        </div>
+        <div class="tarjeta"><div id="toTabla"></div></div>
+      </div>
+
+      <!-- Curva -->
+      <div id="tab-curva" class="oculto">
+        <div class="tarjeta">
+          <h2>Curva de producción estimada</h2>
+          <div class="rejilla">
+            <label class="campo">Desde (AAAASS)<input id="cuDesde" inputmode="numeric" maxlength="6"></label>
+            <label class="campo">Hasta (AAAASS)<input id="cuHasta" inputmode="numeric" maxlength="6"></label>
+            <label class="campo">Bloque<select id="cuBloque"></select></label>
+            <label class="campo">Variedad<select id="cuVariedad"></select></label>
+          </div>
+        </div>
+        <div class="tarjeta">
+          <div class="kpi"><div><small>Total del rango</small><b id="cuTotal">0</b></div><div class="pico"><small>Semana más alta</small><b id="cuPico">—</b></div><div><small>Promedio semanal</small><b id="cuProm">0</b></div></div>
+          <div class="grafica" id="cuGrafica"></div>
+          <h3>Total por semana</h3>
+          <div id="cuTabla"></div>
+        </div>
+      </div>
+
+      <!-- Resumen -->
+      <div id="tab-resumen" class="oculto">
+        <div class="tarjeta">
+          <h2>Resumen de pronóstico</h2>
+          <div class="rejilla">
+            <label class="campo">Desde (AAAASS)<input id="rsDesde" inputmode="numeric" maxlength="6"></label>
+            <label class="campo">Hasta (AAAASS)<input id="rsHasta" inputmode="numeric" maxlength="6"></label>
+          </div>
+          <div class="fila-botones" style="margin-top:10px">
+            <button class="boton primario chico" id="rsCopiar">Copiar a Excel</button>
+            <span style="color:var(--texto2);font-size:13px">Copia la tabla para pegarla directamente en su hoja de pronósticos.</span>
+          </div>
+        </div>
+        <div class="tarjeta"><div id="rsTabla"></div></div>
+      </div>
+      <div class="pie"><a href="#" id="ceSalir">Cerrar sesión</a></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="oculto"></div>
+
+<!-- Datos del plano de siembra (generado con scripts/excel_a_siembra.py) -->
+<script src="datos/siembra.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   CONFIGURACIÓN (cambie aquí)
+   ===================================================================== */
+const CONFIG = {
+  plantasMuestra: 10,          // plantas contadas en cada cama piloto
+  // Etapas de desarrollo (guía "Puntos fenológicos Statice variedad Besos"):
+  // días que faltan para el corte en cada etapa, en el orden en que se cuentan.
+  etapas: [58, 51, 44, 37, 30, 20],
+  // Días por variedad (si una variedad no está aquí, usa "etapas"). Ej.: 'Navy': [60, 53, 46, 39, 32, 22],
+  diasPorVariedad: {
+    'Besos': [58, 51, 44, 37, 30, 20],
+  },
+  sincronizarCadaMs: 15000,    // sincronización con la base de datos
+  api: '/api/conteos',
+  // Imagen de referencia de cada grupo: img/semana-1.jpg ... img/semana-6.jpg (o .png / .webp).
+  // Si no existe, no se muestra.
+  // Foto de referencia de cada etapa: img/etapa-1.jpg ... img/etapa-6.jpg (o .png / .webp).
+  imagenes: (n) => [`img/etapa-${n}.jpg`, `img/etapa-${n}.png`, `img/etapa-${n}.webp`],
+};
+
+/* =====================================================================
+   UTILIDADES
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Math.round(n || 0).toLocaleString('es-CO');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const guardarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+const leerLS = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch (_) { return def; } };
+const ordenNat = (a, b) => String(a).localeCompare(String(b), 'es', { numeric: true });
+function hoyISO() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+let toastT;
+function toast(msg, tipo = '') { const t = $('toast'); t.textContent = msg; t.className = tipo; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'oculto', 3200); }
+function confirmar(titulo, texto, textoBoton = 'Confirmar', peligro = true) {
+  return new Promise((ok) => {
+    const f = document.createElement('div');
+    f.className = 'modal-fondo';
+    f.innerHTML = `<div class="modal" role="dialog"><h3>${esc(titulo)}</h3><p>${esc(texto)}</p><div class="fila-botones"><button class="boton chico" data-r="0">Cancelar</button><button class="boton chico ${peligro ? 'peligro' : 'primario'}" data-r="1">${esc(textoBoton)}</button></div></div>`;
+    f.addEventListener('click', (e) => { const r = e.target.dataset.r; if (r !== undefined || e.target === f) { f.remove(); ok(r === '1'); } });
+    document.body.appendChild(f);
+  });
+}
+const DISPOSITIVO = leerLS('cs_dispositivo', null) || (() => { const id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); guardarLS('cs_dispositivo', id); return id; })();
+const nuevoId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+/* =====================================================================
+   SEMANAS (domingo a sábado, formato AAAASS)
+   La semana pertenece al año de su jueves; la semana 1 es la que tiene el
+   primer jueves del año. Ej.: semana 202702 = domingo 10 a sábado 16 de enero de 2027.
+   ===================================================================== */
+const DIA = 86400000;
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const aUTC = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const aISO = (t) => new Date(t).toISOString().slice(0, 10);
+function semanaDeFecha(iso) {
+  const t = aUTC(iso);
+  const domingo = t - new Date(t).getUTCDay() * DIA;
+  const jueves = new Date(domingo + 4 * DIA);
+  const anio = jueves.getUTCFullYear();
+  const diaAnio = Math.floor((jueves - Date.UTC(anio, 0, 1)) / DIA);
+  return `${anio}${String(Math.floor(diaAnio / 7) + 1).padStart(2, '0')}`;
+}
+function domingoDeSemana(cod) {
+  const anio = +cod.slice(0, 4), sem = +cod.slice(4);
+  const ene1 = Date.UTC(anio, 0, 1);
+  const primerJueves = ene1 + ((4 - new Date(ene1).getUTCDay() + 7) % 7) * DIA;
+  return primerJueves - 4 * DIA + (sem - 1) * 7 * DIA;
+}
+const semanaValida = (cod) => /^\d{6}$/.test(cod || '') && +cod.slice(4) >= 1 && semanaDeFecha(aISO(domingoDeSemana(cod))) === cod;
+const sumarSemanas = (cod, n) => semanaDeFecha(aISO(domingoDeSemana(cod) + n * 7 * DIA));
+function rangoSemana(cod) {
+  if (!semanaValida(cod)) return 'Semana no válida';
+  const a = new Date(domingoDeSemana(cod)), b = new Date(domingoDeSemana(cod) + 6 * DIA);
+  const f = (d) => `${d.getUTCDate()} ${MESES[d.getUTCMonth()]}`;
+  return `${f(a)} – ${f(b)} ${b.getUTCFullYear()}`;
+}
+function listaSemanas(desde, hasta) {
+  const r = []; let s = desde;
+  while (s <= hasta && r.length < 120) { r.push(s); s = sumarSemanas(s, 1); }
+  return r;
+}
+
+/* =====================================================================
+   PLANO DE SIEMBRA
+   Si el plano trae la columna Piloto/homogenea (campo g), cada cama piloto
+   representa a las camas de su mismo grupo en el bloque (ej. "1" y "1P").
+   Si no, representa las camas de su nave y variedad: las de su mismo lado y,
+   si el otro lado no tiene piloto propio, también las del otro lado.
+   ===================================================================== */
+const SIEMBRA = window.SIEMBRA || { bloques: [], variedades: [], camas: [] };
+const clavePiloto = (o) => `${o.b ?? o.bloque}|${o.n ?? o.nave}|${o.l ?? o.lado}|${o.c ?? o.cama}`;
+const PILOTOS = (() => {
+  const camas = SIEMBRA.camas || [];
+  const pilotos = camas.filter((c) => c.piloto).map((c) => ({ ...c, clave: clavePiloto(c), lados: {}, grupo: 0 }));
+  const grupoDe = (c) => (c.g ? `${c.b}|g${c.g}` : `${c.b}|${c.n}|${c.v}`);
+  const porNaveVar = {};
+  pilotos.forEach((p) => (porNaveVar[grupoDe(p)] ||= []).push(p));
+  camas.forEach((c) => {
+    const ps = porNaveVar[grupoDe(c)];
+    if (!ps) return;
+    const p = ps.find((x) => x.l === c.l) || ps[0];
+    p.lados[c.l] = (p.lados[c.l] || 0) + c.p;
+    p.grupo += c.p;
+    p.camasGrupo = (p.camasGrupo || 0) + 1;
+  });
+  return pilotos.sort((a, b) => ordenNat(a.b, b.b) || ordenNat(a.n, b.n) || ordenNat(a.l, b.l) || ordenNat(a.c, b.c));
+})();
+const pilotosDeBloque = (b) => PILOTOS.filter((p) => p.b === b);
+const nombrePiloto = (p) => `Nave ${p.n} · Cama ${p.c} (lado ${p.l})`;
+
+/* =====================================================================
+   CÁLCULOS
+   tallos/planta = contados ÷ 10;  estimado = tallos/planta × plantas del grupo.
+   Semana de corte = semana de (fecha del conteo + días que faltan en la etapa).
+   ===================================================================== */
+function estimar(reg, i) {
+  const tpp = (reg.conteos[i] || 0) / (reg.plantasMuestra || CONFIG.plantasMuestra);
+  return tpp * (reg.plantasGrupo || 0);
+}
+function diasPara(variedad) { return CONFIG.diasPorVariedad[variedad] || CONFIG.etapas; }
+// Semana de corte de la etapa i = semana de (fecha del conteo + días de la etapa).
+// Registros sin días guardados usan la variedad (o semana de conteo + i + 1 si no hay fecha).
+function semanaCorteDe(r, i) {
+  const d = (r.dias && r.dias.length ? r.dias : diasPara(r.variedad))[i];
+  const base = r.fecha && /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) ? aUTC(r.fecha) : semanaValida(r.semana) ? domingoDeSemana(r.semana) : null;
+  if (d == null || base == null) return sumarSemanas(r.semana, i + 1);
+  return semanaDeFecha(aISO(base + d * DIA));
+}
+// Una fila por registro y etapa
+function proyecciones(lista) {
+  const out = [];
+  lista.forEach((r) => {
+    for (let i = 0; i < CONFIG.etapas.length; i++) {
+      out.push({ reg: r, clave: clavePiloto(r), bloque: r.bloque, variedad: r.variedad, semanaConteo: r.semana, semanaCorte: semanaCorteDe(r, i), contados: r.conteos[i] || 0, estimado: estimar(r, i) });
+    }
+  });
+  return out;
+}
+// Para pronósticos: por cada cama piloto y semana de corte se usa el conteo más reciente.
+function pronosticoVigente(lista) {
+  const mejor = {};
+  proyecciones(lista).forEach((p) => {
+    const k = p.clave + '|' + p.semanaCorte;
+    const m = mejor[k];
+    if (!m || p.semanaConteo > m.semanaConteo || (p.semanaConteo === m.semanaConteo && p.reg.creado > m.reg.creado)) mejor[k] = p;
+  });
+  return Object.values(mejor);
+}
+// Si una cama tiene varios conteos en la misma semana, vale el más reciente.
+function ultimoPorCamaSemana(lista) {
+  const m = {};
+  lista.forEach((r) => { const k = clavePiloto(r) + '|' + r.semana; if (!m[k] || r.creado > m[k].creado) m[k] = r; });
+  return Object.values(m);
+}
+
+/* =====================================================================
+   DATOS Y SINCRONIZACIÓN (funciona sin señal)
+   ===================================================================== */
+const estado = {
+  servidor: leerLS('cs_registros', []),   // última copia de la base de datos
+  cola: leerLS('cs_cola', []),            // operaciones pendientes por enviar
+  enLinea: null, sincronizando: false, pin: sessionStorage.getItem('cs_pin') || '',
+};
+function guardarCola() { guardarLS('cs_cola', estado.cola); pintarEstadoRed(); }
+function registros() {
+  const borrar = new Set(estado.cola.filter((o) => o.op === 'del').map((o) => o.id));
+  const pendientes = estado.cola.filter((o) => o.op === 'post').map((o) => ({ ...o.reg, pendiente: true }));
+  const ids = new Set(pendientes.map((r) => r.id));
+  return [...estado.servidor.filter((r) => !ids.has(r.id)), ...pendientes].filter((r) => !borrar.has(r.id));
+}
+async function llamarApi(metodo, query = '', cuerpo) {
+  const r = await fetch(CONFIG.api + query, {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json', 'x-dispositivo': DISPOSITIVO, ...(estado.pin ? { 'x-pin': estado.pin } : {}) },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    cache: 'no-store',
+  });
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (!r.ok || j.ok === false) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; throw e; }
+  return j;
+}
+async function sincronizar() {
+  if (estado.sincronizando) return;
+  estado.sincronizando = true; pintarEstadoRed();
+  try {
+    const posts = estado.cola.filter((o) => o.op === 'post');
+    if (posts.length) {
+      await llamarApi('POST', '', { registros: posts.map((o) => o.reg) });
+      const enviados = new Set(posts.map((o) => o.reg.id));
+      estado.cola = estado.cola.filter((o) => !(o.op === 'post' && enviados.has(o.reg.id)));
+      guardarCola();
+    }
+    for (const o of estado.cola.filter((x) => x.op === 'del')) {
+      try { await llamarApi('DELETE', '?id=' + encodeURIComponent(o.id)); }
+      catch (e) { if (!e.status || e.status >= 500) throw e; toast('No se pudo borrar un registro: ' + e.message, 'error'); }
+      estado.cola = estado.cola.filter((x) => x !== o); guardarCola();
+    }
+    const j = await llamarApi('GET');
+    estado.servidor = j.registros || [];
+    guardarLS('cs_registros', estado.servidor);
+    estado.enLinea = true;
+  } catch (e) {
+    estado.enLinea = false;
+    if (e.status && e.status < 500) toast(e.message, 'error');
+  } finally {
+    estado.sincronizando = false; pintarEstadoRed(); refrescar();
+  }
+}
+function pintarEstadoRed() {
+  const b = $('estadoRed'), n = estado.cola.length;
+  if (estado.sincronizando) { b.className = 'pildora'; b.textContent = 'Sincronizando…'; return; }
+  if (estado.enLinea === false) { b.className = 'pildora sin-senal'; b.textContent = n ? `Sin señal · ${n} pendiente${n > 1 ? 's' : ''}` : 'Sin señal'; }
+  else if (estado.enLinea) { b.className = 'pildora en-linea'; b.textContent = n ? `${n} por enviar` : 'En línea'; }
+}
+let refrescar = () => {};
+
+/* =====================================================================
+   COMPONENTES DE TABLA
+   ===================================================================== */
+function tablaSemanas(filas, titulo) {
+  // filas: proyecciones; agrupa por semana de corte
+  const por = {};
+  filas.forEach((p) => { const s = (por[p.semanaCorte] ||= { c: 0, e: 0 }); s.c += p.contados; s.e += p.estimado; });
+  const semanas = Object.keys(por).sort();
+  if (!semanas.length) return `<div class="vacio">Sin conteos.</div>`;
+  let tc = 0, te = 0;
+  const cuerpo = semanas.map((s) => { tc += por[s].c; te += por[s].e; return `<tr><td><b>${s}</b><br><small style="color:var(--texto2)">${rangoSemana(s)}</small></td><td class="num">${fmt(por[s].c)}</td><td class="num">${fmt(por[s].e)}</td></tr>`; }).join('');
+  return `${titulo ? `<h3>${esc(titulo)}</h3>` : ''}<div class="tabla-env"><table><thead><tr><th>Semana a corte</th><th class="num">Contados</th><th class="num">Estimados</th></tr></thead><tbody>${cuerpo}<tr class="total"><td>Total</td><td class="num">${fmt(tc)}</td><td class="num">${fmt(te)}</td></tr></tbody></table></div>`;
+}
+function llenarSelect(sel, valores, opcionTodos, etiqueta = (v) => v) {
+  const actual = sel.value;
+  sel.innerHTML = (opcionTodos ? `<option value="">${esc(opcionTodos)}</option>` : '') + valores.map((v) => `<option value="${esc(v)}">${esc(etiqueta(v))}</option>`).join('');
+  if ([...sel.options].some((o) => o.value === actual)) sel.value = actual;
+}
+
+/* =====================================================================
+   VISTA CENTRAL
+   ===================================================================== */
+function iniciarCentral() {
+  $('vistaCentral').classList.remove('oculto');
+  $('subtitulo').textContent = 'Flores Ubaté S.A.S. · Central';
+  document.title = 'Central · Conteo Statice';
+
+  async function entrar(pin) {
+    estado.pin = pin;
+    try {
+      await llamarApi('GET', '?verificarPin=1');
+      sessionStorage.setItem('cs_pin', pin);
+      $('cePin').classList.add('oculto'); $('ceContenido').classList.remove('oculto');
+      prepararCentral(); sincronizar();
+    } catch (e) {
+      estado.pin = ''; sessionStorage.removeItem('cs_pin');
+      $('cePinError').textContent = e.status === 401 ? 'PIN incorrecto.' : 'No hay conexión con el servidor. ' + (e.message || '');
+    }
+  }
+  $('cePinBtn').onclick = () => entrar($('cePinInput').value.trim());
+  $('cePinInput').onkeydown = (e) => { if (e.key === 'Enter') $('cePinBtn').click(); };
+  $('ceSalir').onclick = (e) => { e.preventDefault(); sessionStorage.removeItem('cs_pin'); location.reload(); };
+  if (estado.pin) entrar(estado.pin); else $('cePinInput').focus();
+}
+
+function prepararCentral() {
+  let pestana = 'registros';
+  document.querySelectorAll('#ceContenido .pestanas button').forEach((b) => b.onclick = () => {
+    pestana = b.dataset.tab;
+    document.querySelectorAll('#ceContenido .pestanas button').forEach((x) => x.classList.toggle('activa', x === b));
+    ['registros', 'totales', 'curva', 'resumen'].forEach((t) => $('tab-' + t).classList.toggle('oculto', t !== pestana));
+    refrescar(true);
+  });
+  const bloques = () => [...new Set([...SIEMBRA.bloques, ...registros().map((r) => r.bloque)])].sort(ordenNat);
+  const variedades = () => [...new Set([...SIEMBRA.variedades, ...registros().map((r) => r.variedad)])].sort(ordenNat);
+  const hoySem = semanaDeFecha(hoyISO());
+  $('cuDesde').value = $('rsDesde').value = hoySem;
+  $('cuHasta').value = $('rsHasta').value = sumarSemanas(hoySem, Math.ceil(Math.max(...CONFIG.etapas) / 7) + 1);
+  ['reBloque', 'reFecha', 'reSemana', 'toSemana', 'toMedida', 'cuDesde', 'cuHasta', 'cuBloque', 'cuVariedad', 'rsDesde', 'rsHasta'].forEach((id) => $(id).addEventListener('input', () => refrescar(true)));
+  $('reLimpiar').onclick = () => { $('reBloque').value = $('reFecha').value = $('reSemana').value = ''; refrescar(true); };
+
+  // ---- Registros: corrección y borrado
+  const cambios = {}; // id -> conteos corregidos
+  $('reTabla').addEventListener('input', (e) => {
+    const inp = e.target;
+    if (inp.matches('input.mini')) {
+      const id = inp.dataset.id, i = +inp.dataset.i;
+      const reg = registros().find((r) => r.id === id);
+      cambios[id] ||= [...reg.conteos];
+      cambios[id][i] = Math.max(0, parseInt(inp.value, 10) || 0);
+      if (cambios[id].every((v, k) => v === reg.conteos[k])) delete cambios[id];
+      inp.classList.toggle('cambiado', cambios[id] ? cambios[id][i] !== reg.conteos[i] : false);
+      const fila = inp.closest('tr'); const tot = (cambios[id] || reg.conteos).reduce((a, b) => a + b, 0);
+      fila.querySelector('.tot').textContent = fmt(tot);
+      fila.querySelector('.est').textContent = fmt((cambios[id] || reg.conteos).reduce((a, c, k) => a + estimar({ ...reg, conteos: cambios[id] || reg.conteos }, k), 0));
+    }
+    if (inp.matches('input[type=checkbox]')) {
+      if (inp.id === 'reTodos') $('reTabla').querySelectorAll('input.sel').forEach((c) => c.checked = inp.checked);
+    }
+    botonesRegistros();
+  });
+  function seleccionados() { return [...$('reTabla').querySelectorAll('input.sel:checked')].map((c) => c.dataset.id); }
+  function botonesRegistros() {
+    const n = seleccionados().length, m = Object.keys(cambios).length;
+    $('reBorrar').disabled = !n; $('reBorrar').textContent = n ? `Borrar seleccionados (${n})` : 'Borrar seleccionados';
+    $('reGuardarTodo').disabled = !m; $('reGuardarTodo').textContent = m ? `Guardar correcciones (${m})` : 'Guardar correcciones';
+  }
+  $('reGuardarTodo').onclick = async () => {
+    const lista = Object.entries(cambios).map(([id, c]) => ({ ...registros().find((r) => r.id === id), conteos: c }));
+    try {
+      await llamarApi('POST', '', { registros: lista.map(({ pendiente, ...r }) => r) });
+      Object.keys(cambios).forEach((k) => delete cambios[k]);
+      toast(`${lista.length} registro(s) corregido(s).`, 'ok'); await sincronizar(); refrescar(true);
+    } catch (e) { toast('No se pudo guardar: ' + e.message, 'error'); }
+  };
+  $('reBorrar').onclick = async () => {
+    const ids = seleccionados(); if (!ids.length) return;
+    const ok = await confirmar('Borrar registros', `Se borrarán ${ids.length} registro(s) de forma permanente. Esta acción no se puede deshacer.`, `Borrar ${ids.length}`);
+    if (!ok) return;
+    try {
+      await llamarApi('DELETE', '', { ids });
+      ids.forEach((id) => delete cambios[id]);
+      toast(`${ids.length} registro(s) borrado(s).`, 'ok'); await sincronizar(); refrescar(true);
+    } catch (e) { toast('No se pudo borrar: ' + e.message, 'error'); }
+  };
+
+  function pintarRegistros() {
+    const b = $('reBloque').value, f = $('reFecha').value, s = $('reSemana').value.trim();
+    if (!b && !f && !s) { $('reTabla').innerHTML = '<div class="vacio">Elija un bloque, una fecha o una semana para ver los registros.</div>'; $('reCuenta').textContent = `${registros().length} registros en total`; botonesRegistros(); return; }
+    const lista = registros().filter((r) => (!b || r.bloque === b) && (!f || r.fecha === f) && (!s || r.semana === s))
+      .sort((x, y) => ordenNat(x.bloque, y.bloque) || ordenNat(x.nave, y.nave) || ordenNat(x.cama, y.cama) || (x.creado < y.creado ? 1 : -1));
+    $('reCuenta').textContent = `${lista.length} registro(s)`;
+    if (!lista.length) { $('reTabla').innerHTML = '<div class="vacio">No hay registros con esos filtros.</div>'; botonesRegistros(); return; }
+    const marcados = new Set(seleccionados());
+    const cab = CONFIG.etapas.map((d, i) => `<th class="num">Et. ${i + 1}<br>${d} d</th>`).join('');
+    const filas = lista.map((r) => {
+      const c = cambios[r.id] || r.conteos;
+      const est = c.reduce((a, _, k) => a + estimar({ ...r, conteos: c }, k), 0);
+      return `<tr><td><input type="checkbox" class="sel" data-id="${esc(r.id)}" ${marcados.has(r.id) ? 'checked' : ''}></td>
+        <td>${esc(r.fecha)}</td><td>${esc(r.semana)}</td><td>${esc(r.bloque)}</td><td>${esc(r.nave)}</td><td>${esc(r.cama)} (${esc(r.lado)})</td><td>${esc(r.variedad)}</td>
+        ${c.map((v, i) => `<td class="num"><input class="mini ${v !== r.conteos[i] ? 'cambiado' : ''}" type="number" min="0" inputmode="numeric" data-id="${esc(r.id)}" data-i="${i}" value="${v}" ${r.pendiente ? 'disabled title="Pendiente de sincronizar"' : ''}></td>`).join('')}
+        <td class="num tot">${fmt(c.reduce((a, v) => a + v, 0))}</td><td class="num est">${fmt(est)}</td>
+        <td style="font-size:12px;color:var(--texto2)">${new Date(r.creado).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}${r.modificado ? ' · corregido' : ''}${r.pendiente ? ' · pendiente' : ''}</td></tr>`;
+    }).join('');
+    $('reTabla').innerHTML = `<div class="tabla-env"><table><thead><tr><th><input type="checkbox" id="reTodos" title="Seleccionar todos"></th><th>Fecha</th><th>Semana</th><th>Bloque</th><th>Nave</th><th>Cama</th><th>Variedad</th>${cab}<th class="num">Contados</th><th class="num">Estimados</th><th>Registrado</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+    botonesRegistros();
+  }
+
+  // ---- Totales por semana a corte y bloque
+  function pintarTotales() {
+    const s = $('toSemana').value.trim(), medida = $('toMedida').value;
+    const base = semanaValida(s) ? proyecciones(ultimoPorCamaSemana(registros().filter((r) => r.semana === s))) : pronosticoVigente(registros());
+    if (!base.length) { $('toTabla').innerHTML = '<div class="vacio">Sin datos.</div>'; return; }
+    const bs = [...new Set(base.map((p) => p.bloque))].sort(ordenNat);
+    const ss = [...new Set(base.map((p) => p.semanaCorte))].sort();
+    const m = {}; base.forEach((p) => { const k = p.semanaCorte + '|' + p.bloque; m[k] = (m[k] || 0) + p[medida]; });
+    const totB = Object.fromEntries(bs.map((b) => [b, ss.reduce((a, s2) => a + (m[s2 + '|' + b] || 0), 0)]));
+    const filas = ss.map((s2) => { const t = bs.reduce((a, b) => a + (m[s2 + '|' + b] || 0), 0); return `<tr><td><b>${s2}</b></td>${bs.map((b) => `<td class="num">${fmt(m[s2 + '|' + b])}</td>`).join('')}<td class="num"><b>${fmt(t)}</b></td></tr>`; }).join('');
+    const tot = Object.values(totB).reduce((a, b) => a + b, 0);
+    $('toTabla').innerHTML = `<p style="margin:0 0 8px;color:var(--texto2);font-size:13px">${semanaValida(s) ? `Conteos de la semana ${s}.` : 'Pronóstico vigente: para cada cama piloto y semana de corte se usa su conteo más reciente.'}</p>
+      <div class="tabla-env"><table><thead><tr><th>Semana a corte</th>${bs.map((b) => `<th class="num">Bloque ${esc(b)}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${filas}
+      <tr class="total"><td>Total</td>${bs.map((b) => `<td class="num">${fmt(totB[b])}</td>`).join('')}<td class="num">${fmt(tot)}</td></tr></tbody></table></div>`;
+  }
+
+  // ---- Curva
+  function rango(idDesde, idHasta) {
+    const d = $(idDesde).value.trim(), h = $(idHasta).value.trim();
+    if (!semanaValida(d) || !semanaValida(h) || d > h) return null;
+    return listaSemanas(d, h);
+  }
+  function pintarCurva() {
+    llenarSelect($('cuBloque'), bloques(), 'Todos los bloques', (b) => `Bloque ${b}`);
+    llenarSelect($('cuVariedad'), variedades(), 'Todas las variedades');
+    const sem = rango('cuDesde', 'cuHasta');
+    if (!sem) { $('cuGrafica').innerHTML = '<div class="vacio">Revise el rango de semanas (AAAASS).</div>'; $('cuTabla').innerHTML = ''; return; }
+    const b = $('cuBloque').value, v = $('cuVariedad').value;
+    const base = pronosticoVigente(registros()).filter((p) => (!b || p.bloque === b) && (!v || p.variedad === v));
+    const val = Object.fromEntries(sem.map((s) => [s, 0]));
+    base.forEach((p) => { if (p.semanaCorte in val) val[p.semanaCorte] += p.estimado; });
+    const datos = sem.map((s) => ({ s, v: Math.round(val[s]) }));
+    const total = datos.reduce((a, d) => a + d.v, 0);
+    const pico = datos.reduce((m, d) => (d.v > m.v ? d : m), datos[0]);
+    $('cuTotal').textContent = fmt(total);
+    $('cuPico').textContent = pico.v ? `${pico.s} · ${fmt(pico.v)}` : '—';
+    $('cuProm').textContent = fmt(total / datos.length);
+    const ancho = Math.max(300, Math.min(900, $('cuGrafica').clientWidth || 600));
+    $('cuGrafica').innerHTML = graficaCurva(datos, ancho);
+    activarTooltip($('cuGrafica'), datos, ancho);
+    $('cuTabla').innerHTML = `<div class="tabla-env"><table><thead><tr><th>Semana</th><th class="num">Tallos estimados</th></tr></thead><tbody>${datos.map((d) => `<tr><td><b>${d.s}</b><br><small style="color:var(--texto2)">${rangoSemana(d.s)}</small></td><td class="num">${fmt(d.v)}</td></tr>`).join('')}<tr class="total"><td>Total del rango</td><td class="num">${fmt(total)}</td></tr></tbody></table></div>`;
+  }
+
+  // ---- Resumen (formato hoja de pronósticos)
+  let ultimoTSV = '';
+  function pintarResumen() {
+    const sem = rango('rsDesde', 'rsHasta');
+    if (!sem) { $('rsTabla').innerHTML = '<div class="vacio">Revise el rango de semanas (AAAASS).</div>'; ultimoTSV = ''; return; }
+    const base = pronosticoVigente(registros()).filter((p) => sem.includes(p.semanaCorte));
+    const m = {};
+    base.forEach((p) => { const k = p.bloque + '|' + p.variedad; (m[k] ||= {})[p.semanaCorte] = (m[k][p.semanaCorte] || 0) + p.estimado; });
+    const claves = Object.keys(m).sort((a, b) => { const [ba, va] = a.split('|'), [bb, vb] = b.split('|'); return ordenNat(ba, bb) || ordenNat(va, vb); });
+    if (!claves.length) { $('rsTabla').innerHTML = '<div class="vacio">Sin pronóstico en ese rango.</div>'; ultimoTSV = ''; return; }
+    const tsv = [['Bloque', 'Variedad', ...sem, 'Total']];
+    let html = '', bloqueAct = null, sub = {}, gran = {};
+    const cerrarBloque = () => { if (bloqueAct === null) return; const t = sem.reduce((a, s) => a + (sub[s] || 0), 0); html += `<tr class="subtotal"><td colspan="2">Total bloque ${esc(bloqueAct)}</td>${sem.map((s) => `<td class="num">${fmt(sub[s])}</td>`).join('')}<td class="num">${fmt(t)}</td></tr>`; tsv.push([`Total bloque ${bloqueAct}`, '', ...sem.map((s) => Math.round(sub[s] || 0)), Math.round(t)]); };
+    claves.forEach((k) => {
+      const [b, v] = k.split('|');
+      if (b !== bloqueAct) { cerrarBloque(); bloqueAct = b; sub = {}; }
+      const fila = sem.map((s) => Math.round(m[k][s] || 0)); const t = fila.reduce((a, x) => a + x, 0);
+      sem.forEach((s, i) => { sub[s] = (sub[s] || 0) + fila[i]; gran[s] = (gran[s] || 0) + fila[i]; });
+      html += `<tr><td>${esc(b)}</td><td>${esc(v)}</td>${fila.map((x) => `<td class="num">${fmt(x)}</td>`).join('')}<td class="num"><b>${fmt(t)}</b></td></tr>`;
+      tsv.push([b, v, ...fila, t]);
+    });
+    cerrarBloque();
+    const tg = sem.reduce((a, s) => a + (gran[s] || 0), 0);
+    html += `<tr class="total"><td colspan="2">TOTAL</td>${sem.map((s) => `<td class="num">${fmt(gran[s])}</td>`).join('')}<td class="num">${fmt(tg)}</td></tr>`;
+    tsv.push(['TOTAL', '', ...sem.map((s) => gran[s] || 0), tg]);
+    ultimoTSV = tsv.map((f) => f.join('\t')).join('\n');
+    $('rsTabla').innerHTML = `<div class="tabla-env"><table><thead><tr><th>Bloque</th><th>Variedad</th>${sem.map((s) => `<th class="num">${s}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${html}</tbody></table></div>`;
+  }
+  $('rsCopiar').onclick = async () => {
+    if (!ultimoTSV) return toast('No hay datos para copiar.', 'error');
+    try { await navigator.clipboard.writeText(ultimoTSV); }
+    catch (_) { const t = document.createElement('textarea'); t.value = ultimoTSV; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    toast('Copiado. Péguelo en Excel con Ctrl+V.', 'ok');
+  };
+
+  refrescar = (forzar) => {
+    llenarSelect($('reBloque'), bloques(), 'Todos', (b) => `Bloque ${b}`);
+    // No redibuja la tabla mientras se está corrigiendo (evita perder lo escrito)
+    const editando = Object.keys(cambios).length || $('reTabla').contains(document.activeElement);
+    if (pestana === 'registros' && (forzar || !editando)) pintarRegistros();
+    if (pestana === 'totales') pintarTotales();
+    if (pestana === 'curva') pintarCurva();
+    if (pestana === 'resumen') pintarResumen();
+  };
+  refrescar(true);
+}
+
+/* ---- Gráfica SVG: curva continua (una serie) ---- */
+function graficaCurva(datos, W) {
+  const H = Math.round(Math.min(340, Math.max(240, W * 0.6))), m = { i: 52, d: 20, s: 30, b: 56 };
+  const max = Math.max(1, ...datos.map((d) => d.v));
+  const paso = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / paso) * paso;
+  const x = (i) => m.i + (datos.length === 1 ? (W - m.i - m.d) / 2 : i * (W - m.i - m.d) / (datos.length - 1));
+  const y = (v) => H - m.b - (v / top) * (H - m.s - m.b);
+  const pts = datos.map((d, i) => [x(i), y(d.v)]);
+  // Catmull-Rom -> Bézier (curva suave que no baja de cero)
+  let path = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, Math.min(y(0), p1[1] + (p2[1] - p0[1]) / 6)];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, Math.min(y(0), p2[1] - (p3[1] - p1[1]) / 6)];
+    path += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+  }
+  const area = `${path} L${pts[pts.length - 1][0]},${y(0)} L${pts[0][0]},${y(0)} Z`;
+  const ticks = [0, .25, .5, .75, 1].map((f) => top * f);
+  const cadaX = Math.ceil(datos.length / Math.max(3, Math.floor((W - 70) / 64)));
+  const iPico = datos.reduce((mi, d, i) => (d.v > datos[mi].v ? i : mi), 0);
+  const ancla = (i) => (datos.length > 1 && i === 0 ? 'start' : datos.length > 1 && i === datos.length - 1 ? 'end' : 'middle');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva de tallos estimados por semana">
+    ${ticks.map((t) => `<line x1="${m.i}" x2="${W - m.d}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${m.i - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
+    ${datos.map((d, i) => i % cadaX === 0 ? `<text x="${x(i)}" y="${H - m.b + 20}" text-anchor="${ancla(i)}">Sem ${+d.s.slice(4)}</text><text class="tot" x="${x(i)}" y="${H - m.b + 38}" text-anchor="${ancla(i)}">${fmt(d.v)}</text>` : '').join('')}
+    <path d="${area}" fill="var(--lav)" fill-opacity=".15"/>
+    <path d="${path}" fill="none" stroke="var(--lav)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === iPico && datos[i].v ? 6 : 4}" fill="${i === iPico && datos[i].v ? 'var(--cut)' : 'var(--lav)'}" stroke="var(--card)" stroke-width="2"/>`).join('')}
+    ${datos[iPico].v ? `<text x="${pts[iPico][0]}" y="${pts[iPico][1] - 12}" text-anchor="${ancla(iPico)}" style="fill:var(--cut);font-weight:700;font-size:13px">${fmt(datos[iPico].v)}</text>` : ''}
+    <line class="guia" x1="0" x2="0" y1="${m.s}" y2="${y(0)}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/>
+    <rect class="zona" x="${m.i}" y="${m.s}" width="${W - m.i - m.d}" height="${H - m.s - m.b}" fill="transparent"/>
+  </svg><div class="tooltip oculto"></div>`;
+}
+function activarTooltip(cont, datos, W) {
+  const svg = cont.querySelector('svg'); if (!svg) return;
+  const zona = svg.querySelector('.zona'), guia = svg.querySelector('.guia'), tip = cont.querySelector('.tooltip');
+  const mi = 52, md = 20;
+  const mover = (ev) => {
+    const r = svg.getBoundingClientRect(); const px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * W / r.width;
+    const i = datos.length === 1 ? 0 : Math.max(0, Math.min(datos.length - 1, Math.round((px - mi) / ((W - mi - md) / (datos.length - 1)))));
+    const cx = datos.length === 1 ? (W - mi - md) / 2 + mi : mi + i * (W - mi - md) / (datos.length - 1);
+    guia.setAttribute('x1', cx); guia.setAttribute('x2', cx); guia.setAttribute('visibility', 'visible');
+    tip.classList.remove('oculto');
+    tip.innerHTML = `<b>${datos[i].s}</b> · ${rangoSemana(datos[i].s)}<br>${fmt(datos[i].v)} tallos estimados`;
+    tip.style.left = Math.min(Math.max(cx * r.width / W, 90), r.width - 90) + 'px'; tip.style.top = '40px';
+  };
+  const salir = () => { tip.classList.add('oculto'); guia.setAttribute('visibility', 'hidden'); };
+  zona.addEventListener('mousemove', mover); zona.addEventListener('touchstart', mover, { passive: true }); zona.addEventListener('touchmove', mover, { passive: true });
+  zona.addEventListener('mouseleave', salir); zona.addEventListener('touchend', () => setTimeout(salir, 1500));
+}
+
+/* =====================================================================
+   ARRANQUE
+   ===================================================================== */
+// Tema: sigue el modo del sistema hasta que la persona elige uno con el botón.
+const temaActual = () => document.documentElement.dataset.tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+function pintarBotonTema() { $('btnTema').title = temaActual() === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'; }
+$('btnTema').onclick = () => { const t = temaActual() === 'oscuro' ? 'claro' : 'oscuro'; document.documentElement.dataset.tema = t; try { localStorage.setItem('cs_tema', t); } catch (_) {} pintarBotonTema(); refrescar(true); };
+// Tablas en el celular: cada celda lleva la etiqueta de su columna
+new MutationObserver(() => {
+  document.querySelectorAll('.tabla-env td:not([data-label])').forEach((c) => {
+    let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan;
+    const th = c.closest('table').tHead?.rows[0]?.cells[i];
+    c.dataset.label = th ? th.textContent.trim() : '';
+  });
+}).observe(document.body, { childList: true, subtree: true });
+pintarBotonTema();
+$('estadoRed').onclick = () => sincronizar();
+iniciarCentral();
+pintarEstadoRed();
+sincronizar();
+setInterval(sincronizar, CONFIG.sincronizarCadaMs);
+addEventListener('online', sincronizar);
+let tRes; addEventListener('resize', () => { clearTimeout(tRes); tRes = setTimeout(() => refrescar(true), 250); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizar(); });
+</script>
+</body>
+</html>

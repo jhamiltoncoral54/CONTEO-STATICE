@@ -2,21 +2,24 @@
 
 Aplicación web para estimar los tallos de Statice que saldrán a corte en las próximas 1 a 6 semanas, a partir del conteo de 10 plantas en la cama piloto de cada nave.
 
-- **Operario** (`/`): pestañas *Conteo* y *Falta por contar*.
-- **Central** (`/central`): protegida con PIN. Registros, correcciones, borrado masivo, totales, curva y resumen para Excel.
+Son **dos aplicativos** que comparten el plano de siembra y la misma base de datos:
+
+- **Operario** (`index.html`, página principal `/`): pestañas *Conteo* y *Falta por contar*. No muestra nada de la central.
+- **Central** (`central.html`, en `/central`): protegida con PIN. Registros, correcciones, borrado masivo, totales, curva y resumen para Excel.
 - Funciona sin señal: los conteos quedan en el teléfono y se envían cada 15 segundos cuando vuelve la conexión.
 
 ## Archivos
 
 | Archivo | Para qué sirve |
 |---|---|
-| `index.html` | Toda la aplicación (operario y central) |
+| `index.html` | Aplicativo del operario |
+| `central.html` | Aplicativo de la central (PIN) |
 | `datos/siembra.js` | Plano de siembra (se genera con el script) |
 | `scripts/excel_a_siembra.py` | Convierte el Excel del plano en `datos/siembra.js` |
 | `api/conteos.js` | Función de Vercel que guarda los conteos en Upstash Redis (Vercel KV) |
 | `datos/fuente/` | Excel original del plano de siembra |
 | `img/etapa-1.jpg` … `etapa-6.jpg` | Fotos de referencia de cada etapa (de la guía de puntos fenológicos Besos) |
-| `scripts/generar_demo.js` | Crea `demo.html`, una versión de prueba sin servidor |
+| `scripts/generar_demo.js` | Crea `demo/index.html` y `demo/central.html`, versión de prueba sin servidor |
 | `scripts/servidor_local.js` | Servidor para probar en el computador sin Vercel |
 
 ## 1. Cargar el plano de siembra
@@ -77,4 +80,4 @@ Usa una base de datos en memoria; se borra al cerrar.
 
 ## Ajustes rápidos
 
-Al inicio del `<script>` de `index.html`, en `CONFIG`: plantas por muestra (10), días de cada etapa, intervalo de sincronización (15 s) y rutas de las imágenes.
+Al inicio del `<script>` de `index.html` y de `central.html` (mantener iguales en los dos), en `CONFIG`: plantas por muestra (10), días de cada etapa, intervalo de sincronización (15 s) y rutas de las imágenes.

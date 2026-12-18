@@ -37,7 +37,7 @@ http.createServer((req, res) => {
     res.json = (o) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); };
     return api(req, res);
   }
-  let archivo = url.pathname === '/' || url.pathname === '/central' ? '/index.html' : decodeURIComponent(url.pathname);
+  let archivo = url.pathname === '/' ? '/index.html' : url.pathname === '/central' ? '/central.html' : decodeURIComponent(url.pathname);
   archivo = path.join(RAIZ, path.normalize(archivo).replace(/^(\.\.[\/\\])+/, ''));
   if (!archivo.startsWith(RAIZ)) { res.statusCode = 403; return res.end(); }
   fs.readFile(archivo, (err, buf) => {
