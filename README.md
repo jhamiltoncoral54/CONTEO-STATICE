@@ -8,6 +8,9 @@ Son **dos aplicativos** que comparten el plano de siembra y la misma base de dat
 - **Central** (`central.html`, en `/central`): protegida con PIN. Registros, correcciones, borrado masivo, totales, curva y resumen para Excel.
 - Funciona sin señal: los conteos quedan en el teléfono y se envían cada 15 segundos cuando vuelve la conexión.
 
+**En línea:** operario https://conteo-statice.vercel.app · central https://conteo-statice.vercel.app/central
+(La base de Upstash `upstash-kv-byzantine-prism` es la misma de Conteo Limonium.)
+
 ## Archivos
 
 | Archivo | Para qué sirve |
