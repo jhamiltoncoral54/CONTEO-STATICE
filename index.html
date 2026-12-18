@@ -93,6 +93,8 @@
   .contador { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; margin-top: auto; }
   .contador button { height: 52px; border-radius: 12px; border: 1.5px solid var(--lav); background: transparent; color: var(--lav); font-size: 26px; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none; }
   .contador button:active { background: var(--lavbg); }
+  .contador input::placeholder { color: var(--mute); opacity: .55; }
+  .contador input:focus::placeholder { color: transparent; }
   .contador input { height: 52px; text-align: center; font-size: 24px; font-weight: 700; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); width: 100%; }
   .grupo .estim { font-size: 13px; color: var(--green); text-align: center; min-height: 18px; }
 
@@ -518,6 +520,8 @@ function iniciarOperario() {
   $('pieSiembra').textContent = SIEMBRA.origen ? `${SIEMBRA.origen} (${SIEMBRA.generado})` : 'no cargado';
   document.querySelectorAll('.muestra').forEach((e) => (e.textContent = CONFIG.plantasMuestra));
   const conteos = Array(CONFIG.etapas.length).fill(0);
+  const guardarBorrador = () => guardarLS('cs_borrador', { conteos, bloque: $('opBloque').value, piloto: $('opPiloto').value, fecha: $('opFecha').value, semana: $('opSemana').value });
+  const borrarBorrador = () => { try { localStorage.removeItem('cs_borrador'); } catch (_) {} };
   const pref = leerLS('cs_operario', {});
 
   // Pestañas
@@ -571,7 +575,7 @@ function iniciarOperario() {
       <div class="cab"><b id="g${i}tit">Etapa ${i + 1}</b><span id="g${i}edad"></span><em id="g${i}sem"></em></div>
       <div class="contador">
         <button type="button" data-i="${i}" data-d="-1" aria-label="Restar">−</button>
-        <input type="number" inputmode="numeric" min="0" id="g${i}" value="0" aria-label="Tallos corte en ${i + 1} semanas">
+        <input type="number" inputmode="numeric" enterkeyhint="${i < CONFIG.etapas.length - 1 ? 'next' : 'done'}" min="0" id="g${i}" value="" placeholder="0" aria-label="Tallos etapa ${i + 1}">
         <button type="button" class="mas" data-i="${i}" data-d="1" aria-label="Sumar">+</button>
       </div>
       <div class="estim" id="g${i}est"></div>
@@ -581,8 +585,15 @@ function iniciarOperario() {
     img.onload = () => img.classList.remove('oculto');
     img.onerror = () => { k++; if (k < rutas.length) img.src = rutas[k]; };
     img.src = rutas[0];
-    $(`g${i}`).oninput = (e) => { conteos[i] = Math.max(0, parseInt(e.target.value, 10) || 0); pintarTotales(); };
+    $(`g${i}`).oninput = (e) => { conteos[i] = Math.max(0, parseInt(e.target.value, 10) || 0); pintarTotales(); guardarBorrador(); };
     $(`g${i}`).onfocus = (e) => e.target.select();
+    // Enter pasa a la siguiente etapa (como tabulador); en la última, al botón Guardar
+    $(`g${i}`).onkeydown = (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const sig = $(`g${i + 1}`);
+      if (sig) { sig.focus(); sig.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else { e.target.blur(); $('btnGuardar').focus(); $('btnGuardar').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    };
   });
   const marcar = (e) => { const g = e.target.closest('.grupo'); if (!g) return; cont.querySelectorAll('.grupo.sel').forEach((x) => x !== g && x.classList.remove('sel')); g.classList.add('sel'); };
   cont.addEventListener('focusin', marcar);
@@ -590,7 +601,7 @@ function iniciarOperario() {
     marcar(e);
     const b = e.target.closest('button[data-i]'); if (!b) return;
     const i = +b.dataset.i; conteos[i] = Math.max(0, conteos[i] + +b.dataset.d);
-    $(`g${i}`).value = conteos[i]; pintarTotales();
+    $(`g${i}`).value = conteos[i] || ''; pintarTotales(); guardarBorrador();
     if (navigator.vibrate) navigator.vibrate(15);
   });
   function pintarGrupos() {
@@ -637,7 +648,7 @@ function iniciarOperario() {
     };
     estado.cola.push({ op: 'post', reg }); guardarCola();
     const mios = leerLS('cs_mios', []); mios.push(reg.id); guardarLS('cs_mios', mios.slice(-50));
-    conteos.fill(0); conteos.forEach((_, i) => $(`g${i}`).value = 0);
+    conteos.fill(0); conteos.forEach((_, i) => $(`g${i}`).value = ''); borrarBorrador();
     toast(`Guardado: ${nombrePiloto(p)} · ${fmt(tot)} tallos`, 'ok');
     // Pasa a la siguiente cama piloto que falte
     const sig = pilotosDeBloque(p.b).find((x) => x.clave !== p.clave && !registros().some((r) => clavePiloto(r) === x.clave && r.semana === s));
@@ -691,6 +702,20 @@ function iniciarOperario() {
 
   cambiarBloque($('opBloque').value);
   cambiarSemana(semanaActual());
+
+  // Borrador: lo que se va contando queda guardado en el teléfono hasta que se guarde el conteo,
+  // aunque se cierre la app, se apague la pantalla o pase mucho tiempo.
+  const b = leerLS('cs_borrador', null);
+  if (b && Array.isArray(b.conteos)) {
+    if (b.bloque && SIEMBRA.bloques.includes(b.bloque)) cambiarBloque(b.bloque);
+    if (b.piloto && PILOTOS.some((p) => p.clave === b.piloto)) $('opPiloto').value = b.piloto;
+    if (b.fecha) $('opFecha').value = b.fecha;
+    if (b.semana) cambiarSemana(b.semana);
+    b.conteos.forEach((v, i) => { if (i < conteos.length) { conteos[i] = Math.max(0, +v || 0); $(`g${i}`).value = conteos[i] || ''; } });
+    cambiarPiloto();
+  }
+  ['opBloque', 'opPiloto', 'opFecha', 'opSemana'].forEach((id) => $(id).addEventListener('change', guardarBorrador));
+  $('opSemana').addEventListener('input', guardarBorrador);
 }
 
 /* =====================================================================
