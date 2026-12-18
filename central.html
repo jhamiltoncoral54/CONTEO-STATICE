@@ -574,6 +574,7 @@ function prepararCentral() {
   $('cuDesde').value = $('rsDesde').value = hoySem;
   $('cuHasta').value = $('rsHasta').value = sumarSemanas(hoySem, Math.ceil(Math.max(...CONFIG.etapas) / 7) + 1);
   ['reBloque', 'reFecha', 'reSemana', 'toSemana', 'toMedida', 'cuDesde', 'cuHasta', 'cuBloque', 'cuVariedad', 'rsDesde', 'rsHasta'].forEach((id) => $(id).addEventListener('input', () => refrescar(true)));
+  $('reFecha').value = hoyISO(); // la fecha de conteo arranca en el día de hoy
   $('reLimpiar').onclick = () => { $('reBloque').value = $('reFecha').value = $('reSemana').value = ''; refrescar(true); };
 
   // ---- Registros: corrección y borrado
