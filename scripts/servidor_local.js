@@ -48,4 +48,4 @@ http.createServer((req, res) => {
     res.setHeader('Content-Type', TIPOS[path.extname(archivo).toLowerCase()] || 'application/octet-stream');
     res.end(buf);
   });
-}).listen(PUERTO, () => console.log(`Conteo Statice en http://localhost:${PUERTO}  (central: /central, PIN ${process.env.CENTRAL_PIN || '1234'})`));
+}).listen(PUERTO, () => console.log(`Conteo Statice en http://localhost:${PUERTO}  (central: /central, PIN ${process.env.CENTRAL_PIN || '2027'})`));

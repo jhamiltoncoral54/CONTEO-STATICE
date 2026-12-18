@@ -5,7 +5,7 @@
 // GET  /api/plano?flor=statice[&soloVersion=1]
 // POST /api/plano  cabecera x-pin, cuerpo {planos:[{flor, version, origen, camas:[...]}]}
 // PIN: variable PLANO_PIN, o CENTRAL_PIN, o el valor por defecto de abajo.
-const PIN_POR_DEFECTO = '1234';
+const PIN_POR_DEFECTO = '2027';
 const URL_DB = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const PIN = String(process.env.PLANO_PIN || process.env.CENTRAL_PIN || PIN_POR_DEFECTO);

@@ -1,7 +1,7 @@
 // Función serverless de Vercel: guarda los conteos en Upstash Redis (Vercel KV).
 // Variables de entorno (Vercel las crea al conectar Upstash/KV al proyecto):
 //   KV_REST_API_URL / KV_REST_API_TOKEN   (o UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN)
-//   CENTRAL_PIN   PIN de la vista /central (si no existe se usa 1234)
+//   CENTRAL_PIN   PIN de la vista /central (si no existe se usa 2027)
 //
 // GET    /api/conteos[?bloque=&semana=&fecha=]   lista de registros
 // GET    /api/conteos?verificarPin=1  (cabecera x-pin)  valida el PIN
@@ -13,7 +13,7 @@
 const CLAVE = 'statice:conteos';
 const URL_DB = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const PIN = String(process.env.CENTRAL_PIN || '1234');
+const PIN = String(process.env.CENTRAL_PIN || '2027');
 
 async function redis(...comando) {
   if (!URL_DB || !TOKEN) throw new Error('Base de datos no configurada (faltan KV_REST_API_URL y KV_REST_API_TOKEN).');

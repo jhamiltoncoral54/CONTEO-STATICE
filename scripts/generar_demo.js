@@ -20,7 +20,7 @@ window.MODO_DEMO = true;
 window.IMGS_DEMO = ${JSON.stringify(imgs)};
 (function () {
   // API simulada: misma interfaz que /api/conteos, guardada en este navegador.
-  const PIN = '1234', K = 'cs_demo_db';
+  const PIN = '2027', K = 'cs_demo_db';
   const leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (_) { return {}; } };
   const escribir = (db) => { try { localStorage.setItem(K, JSON.stringify(db)); } catch (_) {} };
   const resp = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
@@ -63,7 +63,7 @@ window.IMGS_DEMO = ${JSON.stringify(imgs)};
   };
 })();`;
 
-const aviso = (enlace) => `<div style="background:#fff4e0;color:#5a3a00;font-size:13px;padding:8px 14px;text-align:center">Versión de prueba: los conteos se guardan solo en este navegador. PIN de la central: 1234. ${enlace}</div>`;
+const aviso = (enlace) => `<div style="background:#fff4e0;color:#5a3a00;font-size:13px;padding:8px 14px;text-align:center">Versión de prueba: los conteos se guardan solo en este navegador. PIN de la central: 2027. ${enlace}</div>`;
 
 const archivos = [
   { fuente: 'index.html', salida: 'index.html', titulo: 'Conteo Statice · Operario', enlace: '<a href="central.html" style="color:inherit;font-weight:700">Abrir la central</a>' },

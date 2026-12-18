@@ -67,7 +67,7 @@ El `datos/siembra.js` del repositorio queda como respaldo cuando todavía no se 
 1. Cree un repositorio en GitHub y suba todos estos archivos.
 2. En [vercel.com](https://vercel.com) → **Add New… → Project** → importe el repositorio. No hay que configurar nada de compilación (Framework: *Other*).
 3. En el proyecto de Vercel → **Storage** → cree o conecte una base **Upstash Redis** (Marketplace). Vercel agrega solas las variables `KV_REST_API_URL` y `KV_REST_API_TOKEN`.
-4. En **Settings → Environment Variables** agregue `CENTRAL_PIN` con el PIN de la central. Si no la crea, el PIN es `1234`.
+4. En **Settings → Environment Variables** agregue `CENTRAL_PIN` con el PIN de la central. Si no la crea, el PIN es `2027`.
 5. Vuelva a desplegar (**Deployments → Redeploy**) para que tome las variables.
 
 La página principal es el operario; la central queda en `https://SU-PROYECTO.vercel.app/central`.
@@ -76,7 +76,7 @@ La página principal es el operario; la central queda en `https://SU-PROYECTO.ve
 
 ```bash
 node scripts/servidor_local.js
-# http://localhost:3000  y  http://localhost:3000/central  (PIN 1234)
+# http://localhost:3000  y  http://localhost:3000/central  (PIN 2027)
 ```
 
 Usa una base de datos en memoria; se borra al cerrar.
