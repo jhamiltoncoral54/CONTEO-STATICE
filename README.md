@@ -17,6 +17,7 @@ Son **dos aplicativos** que comparten el plano de siembra y la misma base de dat
 | `datos/siembra.js` | Plano de siembra (se genera con el script) |
 | `scripts/excel_a_siembra.py` | Convierte el Excel del plano en `datos/siembra.js` |
 | `api/conteos.js` | Función de Vercel que guarda los conteos en Upstash Redis (Vercel KV) |
+| `api/plano.js` y `plano.js` | Plano de siembra compartido: se sube en la central y llega a todos los teléfonos |
 | `datos/fuente/` | Excel original del plano de siembra |
 | `img/etapa-1.jpg` … `etapa-6.jpg` | Fotos de referencia de cada etapa (de la guía de puntos fenológicos Besos) |
 | `scripts/generar_demo.js` | Crea `demo/index.html` y `demo/central.html`, versión de prueba sin servidor |
@@ -39,6 +40,14 @@ Esto reemplaza `datos/siembra.js`. Súbalo a GitHub y Vercel publica el cambio s
 El script solo toma las filas cuya Flor es Statice (cámbielo con `--flor`).
 
 **Cómo se agrupan las camas:** la columna *Piloto/homogenea* define los grupos dentro de cada bloque: las camas `1` forman el grupo 1 y la cama `1P` es su piloto. La "P" basta para marcar la piloto, aunque la columna *Piloto* diga FALSO. Si el Excel no trae esa columna, cada piloto representa las camas de su nave y variedad. La nave es la suma de sus grupos (lado A y lado B).
+
+### Subir el plano desde la central (recomendado)
+
+En la central, pestaña **Plano**, elija el Excel y toque **Guardar y actualizar** (pide el PIN de la central). El Excel se lee en el navegador y se guarda en la base de datos un plano por cada flor de la columna *Flor*. Los teléfonos lo detectan en menos de 15 segundos y muestran el aviso **Actualizar**.
+
+**Statice y Limonium a la vez:** en Vercel, conecte los dos proyectos (CONTEO-STATICE y Conteo-Limonium) a la **misma** base de Upstash (Storage → Connect Project). Así, subir el plano en cualquiera de las dos centrales actualiza las dos apps. Los conteos no se mezclan: cada app usa sus propias claves. El archivo `plano.js` es el mismo en los dos repositorios.
+
+El `datos/siembra.js` del repositorio queda como respaldo cuando todavía no se ha subido ningún plano.
 
 ## 2. Cálculos
 

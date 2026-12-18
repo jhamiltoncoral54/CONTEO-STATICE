@@ -26,6 +26,16 @@ window.IMGS_DEMO = ${JSON.stringify(imgs)};
   const resp = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
   const fetchReal = window.fetch.bind(window);
   window.fetch = async (url, op = {}) => {
+    if (String(url).startsWith('/api/plano')) {
+      const qp = new URL(url, 'http://x').searchParams;
+      if ((op.method || 'GET').toUpperCase() === 'POST') {
+        if ((op.headers || {})['x-pin'] !== PIN) return resp(401, { ok: false, error: 'PIN incorrecto.' });
+        JSON.parse(op.body).planos.forEach((p) => { try { localStorage.setItem('cs_demo_plano:' + p.flor, JSON.stringify(p)); } catch (_) {} });
+        return resp(200, { ok: true });
+      }
+      let p = null; try { p = JSON.parse(localStorage.getItem('cs_demo_plano:' + qp.get('flor'))); } catch (_) {}
+      return resp(200, { ok: true, version: p ? p.version : 0, plano: qp.get('soloVersion') ? undefined : p });
+    }
     if (!String(url).startsWith('/api/conteos')) return fetchReal(url, op);
     await new Promise((r) => setTimeout(r, 120));
     const q = new URL(url, 'http://x').searchParams, h = op.headers || {};
@@ -66,6 +76,7 @@ for (const a of archivos) {
   const rep = [
     ['imagenes: (n) => [`img/etapa-${n}.jpg`, `img/etapa-${n}.png`, `img/etapa-${n}.webp`],', 'imagenes: (n) => [window.IMGS_DEMO[n]].filter(Boolean),'],
     ['<script src="datos/siembra.js"></script>', `<script>\n${siembra}\n${simulador}\n</script>`],
+    ['<script src="plano.js"></script>', `<script>\n${fs.readFileSync(path.join(raiz, 'plano.js'), 'utf8')}\n</script>`],
     [`<title>${a.titulo}</title>`, `<title>${a.titulo}</title>\n<meta name="claude:search" content="Aplicación móvil para contar tallos de Statice por etapas de desarrollo y estimar la producción por bloque y variedad. Operario con botones grandes y central con PIN, curva de producción y resumen para Excel. Versión de prueba sin servidor.">`],
     ['<main>', aviso(a.enlace) + '\n<main>'],
   ];

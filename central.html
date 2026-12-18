@@ -204,6 +204,7 @@
         <button data-tab="totales">Totales</button>
         <button data-tab="curva">Curva</button>
         <button data-tab="resumen">Resumen</button>
+        <button data-tab="plano">Plano</button>
       </nav>
 
       <!-- Registros -->
@@ -264,6 +265,8 @@
       </div>
 
       <!-- Resumen -->
+      <div id="tab-plano" class="oculto"><div id="plCont"></div></div>
+
       <div id="tab-resumen" class="oculto">
         <div class="tarjeta">
           <h2>Resumen de pronóstico</h2>
@@ -286,7 +289,9 @@
 <div id="toast" class="oculto"></div>
 
 <!-- Datos del plano de siembra (generado con scripts/excel_a_siembra.py) -->
+<script>window.PLANO_FLOR = 'statice';</script>
 <script src="datos/siembra.js"></script>
+<script src="plano.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -550,11 +555,12 @@ function iniciarCentral() {
 }
 
 function prepararCentral() {
+  if (window.PlanoCompartido) PlanoCompartido.montarSubida($('plCont'), { pin: estado.pin });
   let pestana = 'registros';
   document.querySelectorAll('#ceContenido .pestanas button').forEach((b) => b.onclick = () => {
     pestana = b.dataset.tab;
     document.querySelectorAll('#ceContenido .pestanas button').forEach((x) => x.classList.toggle('activa', x === b));
-    ['registros', 'totales', 'curva', 'resumen'].forEach((t) => $('tab-' + t).classList.toggle('oculto', t !== pestana));
+    ['registros', 'totales', 'curva', 'resumen', 'plano'].forEach((t) => $('tab-' + t).classList.toggle('oculto', t !== pestana));
     refrescar(true);
   });
   const bloques = () => [...new Set([...SIEMBRA.bloques, ...registros().map((r) => r.bloque)])].sort(ordenNat);

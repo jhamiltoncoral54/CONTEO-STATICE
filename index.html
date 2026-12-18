@@ -261,7 +261,9 @@
 <div id="toast" class="oculto"></div>
 
 <!-- Datos del plano de siembra (generado con scripts/excel_a_siembra.py) -->
+<script>window.PLANO_FLOR = 'statice';</script>
 <script src="datos/siembra.js"></script>
+<script src="plano.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -523,7 +525,7 @@ function iniciarOperario() {
   }
 
   // Bloques
-  if (!SIEMBRA.bloques.length) $('opInfoPiloto').classList.remove('oculto'), $('opInfoPiloto').textContent = 'No hay plano de siembra cargado (datos/siembra.js).';
+  if (!SIEMBRA.bloques.length) $('opInfoPiloto').classList.remove('oculto'), $('opInfoPiloto').textContent = 'No hay plano de siembra cargado. Súbalo desde la central.';
   [$('opBloque'), $('faBloque')].forEach((s) => llenarSelect(s, SIEMBRA.bloques, null, (b) => `Bloque ${b}`));
   if (pref.bloque && SIEMBRA.bloques.includes(pref.bloque)) $('opBloque').value = $('faBloque').value = pref.bloque;
   $('opFecha').value = hoyISO();
